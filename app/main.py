@@ -12,7 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
 from app.db import init_db
-from app.routes import anketa, auth, extra, pages, telegram_hook, tickets
+from app.routes import anketa, auth, extra, pages, panel, telegram_hook, tickets
 from app.security import LoginRequired
 from app.web import render
 
@@ -48,6 +48,7 @@ def create_app() -> FastAPI:
     app.include_router(anketa.router)
     app.include_router(tickets.router)
     app.include_router(extra.router)
+    app.include_router(panel.router)
 
     @app.exception_handler(LoginRequired)
     async def _login_required(request: Request, exc: LoginRequired):

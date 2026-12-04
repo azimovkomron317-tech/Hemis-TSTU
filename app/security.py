@@ -71,4 +71,4 @@ def after_login(request: Request, user: User) -> str:
 
 
 def home_for(user: User) -> str:
-    return {"student": "/me", "teacher": "/teacher", "tutor": "/teacher", "dean": "/dean", "admin": "/dean"}.get(user.role, "/")
+    return {"student": "/me", "teacher": "/teacher", "tutor": "/teacher", "dean": "/dean/panel", "admin": "/dean/panel"}.get(user.role, "/")

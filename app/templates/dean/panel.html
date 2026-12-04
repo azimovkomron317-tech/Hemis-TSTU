@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel · {{ settings.app_name }}</title>
+<link rel="stylesheet" href="/static/panel.css">
+</head>
+<body class="pn{% if has_bg %} has-bg{% endif %}">
+<div class="pn-bg" aria-hidden="true"></div>
+
+<header class="pn-top glass">
+  <a class="pn-brand" href="/dean/panel"><span class="pn-logo">H</span><span>{{ settings.app_name }}<small>{{ settings.university_name }}</small></span></a>
+  <nav class="pn-nav">
+    <a class="on" href="/dean/panel">Panel</a>
+    <a href="/dean">Talabalar</a>
+    <a href="/dean/stats">Grafiklar</a>
+    <a href="/dean/rating">Reyting</a>
+    <a href="/dean/ozlashtirish">O'zlashtirish</a>
+    <a href="/arizalar">Arizalar</a>
+    <a href="/elonlar">E'lonlar</a>
+    <a href="/imtihonlar">Imtihonlar</a>
+    {% if user.role == 'admin' %}<a href="/admin">Boshqaruv</a>{% endif %}
+  </nav>
+  <div class="pn-user">
+    <span class="pn-av">{{ user.full_name[:1] }}</span>
+    <span class="pn-un">{{ user.full_name }}<small>{{ 'Admin' if user.role == 'admin' else 'Dekanat' }}</small></span>
+    <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="pn-btn" title="Chiqish">Chiqish</button></form>
+  </div>
+</header>
+
+<main class="pn-main">
+  <section class="pn-head">
+    <div>
+      <h1>Fakultet holati</h1>
+      <p>{{ fac_name }} · {{ today.strftime('%d.%m.%Y') }}{% if last_sync %} · HEMIS bilan yangilangan: {{ last_sync.finished_at.strftime('%H:%M') }}{% endif %}{% if settings.hemis_mode == 'mock' %} · <b>Demo ma'lumotlar</b>{% endif %}</p>
+    </div>
+    {% if faculties %}
+    <form method="get" class="pn-filter">
+      <select name="faculty" onchange="this.form.submit()" aria-label="Fakultet">
+        <option value="">Barcha fakultetlar</option>
+        {% for x in faculties %}<option value="{{ x.id }}" {% if fac == x.id %}selected{% endif %}>{{ x.name }}</option>{% endfor %}
+      </select>
+      <noscript><button class="pn-btn">Ko'rsatish</button></noscript>
+    </form>
+    {% endif %}
+  </section>
+
+  <div class="pn-grid">
+    {# ---------- KPI kartochkalar ---------- #}
+    <a class="glass kpi c3" href="/dean?min_hours=0{% if fac %}&faculty={{ fac }}{% endif %}">
+      <div class="kpi-h"><span>Jami talabalar</span><span class="chip">HEMIS</span></div>
+      <div class="kpi-n">{{ '{:,}'.format(n).replace(',', ' ') }}</div>
+      <div class="kpi-s">{{ ring.segments[0].value }} tasi davomat bo'yicha me'yorda</div>
+      <div class="seg-bar" title="Davomat holati bo'yicha taqsimot">{% for sg in ring.segments if sg.value %}<i style="flex:{{ sg.value }};background:{{ sg.color }}" title="{{ sg.label }}: {{ sg.value }}"></i>{% endfor %}</div>
+    </a>
+
+    <a class="glass kpi c3" href="/dean{% if fac %}?faculty={{ fac }}{% endif %}">
+      <div class="kpi-h"><span>{{ crit }}+ soat qoldirgan</span><span class="chip crit">⚠ Kritik</span></div>
+      <div class="kpi-n">{{ critical }}</div>
+      <div class="kpi-s">Talabalarning {{ '%.1f'|format(critical / n * 100 if n else 0) }}% i · ro'yxatni ochish →</div>
+    </a>
+
+    <a class="glass kpi c3" href="/dean/stats{% if fac %}?faculty={{ fac }}{% endif %}">
+      <div class="kpi-h"><span>Bu hafta qoldirilgan</span>
+        {% set d = this_week - prev_week %}
+        <span class="chip {{ 'up' if d > 0 else 'down' }}">{{ '▲' if d > 0 else '▼' }} {{ '%g'|format(d|abs|round(0)) }} soat</span></div>
+      <div class="kpi-n">{{ '%g'|format(this_week|round(0)) }}<small> soat</small></div>
+      <svg class="spark" viewBox="0 0 {{ spark.w }} {{ spark.h }}" preserveAspectRatio="none" role="img" aria-label="Oxirgi 12 hafta">
+        <defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#338ced" stop-opacity=".45"/><stop offset="1" stop-color="#338ced" stop-opacity="0"/></linearGradient></defs>
+        {% if spark.line %}<polygon points="{{ spark.area }}" fill="url(#sg)"/><polyline points="{{ spark.line }}" fill="none" stroke="#338ced" stroke-width="2" vector-effect="non-scaling-stroke"/>{% endif %}
+      </svg>
+    </a>
+
+    <a class="glass kpi c3 gauge-card" href="/dean/ozlashtirish{% if fac %}?faculty={{ fac }}{% endif %}">
+      <div class="kpi-h"><span>O'rtacha o'zlashtirish</span></div>
+      {% set gp = (avg_pct or 0) %}
+      <div class="gauge">
+        <svg viewBox="0 0 120 120" role="img" aria-label="O'rtacha o'zlashtirish {{ '%.0f'|format(gp) }}%">
+          <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="10"/>
+          <circle cx="60" cy="60" r="48" fill="none" stroke="#9887ef" stroke-width="10" stroke-linecap="round"
+                  stroke-dasharray="{{ '%.2f'|format(301.59 * gp / 100) }} 301.59" transform="rotate(-90 60 60)"/>
+        </svg>
+        <div class="gauge-n">{{ '%.0f'|format(gp) if avg_pct is not none else '—' }}<small>%</small></div>
+      </div>
+      <div class="kpi-s">Yakuniy nazoratdan o'tganlar: {{ '%.0f'|format(pass_rate) ~ '%' if pass_rate is not none else '—' }}</div>
+    </a>
+
+    {# ---------- Aylana: davomat holati ---------- #}
+    <section class="glass c4 card">
+      <div class="card-h"><h2>Davomat holati</h2><span class="muted">talabalar soni</span></div>
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 140 140" role="img" aria-label="Davomat holati bo'yicha taqsimot">
+          <circle cx="70" cy="70" r="{{ ring.r }}" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="{{ ring.w }}"/>
+          {% for sg in ring.segments if sg.value %}
+          <circle class="seg" cx="70" cy="70" r="{{ ring.r }}" fill="none" stroke="{{ sg.color }}" stroke-width="{{ ring.w }}"
+                  stroke-dasharray="{{ sg.dash }}" stroke-dashoffset="{{ sg.offset }}" transform="rotate(-90 70 70)">
+            <title>{{ sg.label }}: {{ sg.value }} talaba ({{ '%.1f'|format(sg.pct) }}%)</title></circle>
+          {% endfor %}
+        </svg>
+        <div class="ring-c"><b>{{ n }}</b><span>talaba</span></div>
+      </div>
+      <ul class="legend">
+        {% for sg in ring.segments %}
+        <li><i style="background:{{ sg.color }}"></i><span>{{ sg.label }}</span><b>{{ sg.value }}</b><em>{{ '%.0f'|format(sg.pct) }}%</em></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {# ---------- Ustunli grafik: haftalik ---------- #}
+    <section class="glass c5 card">
+      <div class="card-h"><h2>Haftalik qoldirilgan soatlar</h2><span class="muted">oxirgi 12 hafta</span></div>
+      <div class="bars" role="img" aria-label="Haftalik qoldirilgan soatlar ustunli grafigi">
+        {% for b in bars %}
+        <div class="bar-col" data-tip="{{ b.label }} haftasi: {{ '%g'|format(b.h|round(0)) }} soat">
+          <div class="bar{% if loop.last %} cur{% endif %}" style="height:{{ '%.1f'|format([b.pct, 1.5]|max) }}%"></div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="bar-x">{% for b in bars %}<span>{{ b.label if loop.index0 % 3 == 0 or loop.last else '' }}</span>{% endfor %}</div>
+      <details class="tbl"><summary>Jadval ko'rinishi</summary>
+        <table><tr><th>Hafta</th><th class="num">Soat</th></tr>
+        {% for b in bars %}<tr><td>{{ b.label }}</td><td class="num">{{ '%g'|format(b.h|round(0)) }}</td></tr>{% endfor %}</table>
+      </details>
+    </section>
+
+    {# ---------- O'ng ustun: arizalar ---------- #}
+    <section class="glass c3 card r2">
+      <div class="card-h"><h2>Yangi arizalar</h2><span class="chip">{{ open_count }}</span></div>
+      <ul class="feed">
+        {% for t in tickets %}
+        <li><a href="/arizalar/{{ t.id }}">
+          <span class="pn-av sm">{{ t.student.full_name[:1] if t.student else '?' }}</span>
+          <span class="feed-t"><b>{{ t.student.full_name if t.student else '' }}</b>
+            <span>{{ ticket_types.get(t.type, t.subject or ('Murojaat' if t.kind == 'murojaat' else 'Ariza')) }}</span></span>
+          <span class="feed-s {{ ticket_status[t.status][1] }}">{{ ticket_status[t.status][0] }}</span>
+        </a></li>
+        {% else %}
+        <li class="empty">Hozircha ochiq ariza yo'q.</li>
+        {% endfor %}
+      </ul>
+      <a class="more" href="/arizalar">Barcha arizalar →</a>
+
+      <div class="card-h sep"><h2>E'lonlar</h2></div>
+      <ul class="feed">
+        {% for a in announcements %}
+        <li><a href="/elonlar"><span class="feed-t"><b>{{ a.title }}</b><span>{{ a.created_at.strftime('%d.%m.%Y') if a.created_at else '' }} · {{ a.target_label or 'Hammaga' }}</span></span></a></li>
+        {% else %}
+        <li class="empty">E'lonlar yo'q. <a href="/elonlar">Yangi e'lon →</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {# ---------- Xavf ostidagi guruhlar ---------- #}
+    <section class="glass c4 card">
+      <div class="card-h"><h2>Xavf ostidagi guruhlar</h2><a class="muted" href="/dean/rating">Reyting →</a></div>
+      <ul class="hbars">
+        {% for r in risky %}
+        <li data-tip="{{ r.students }} talaba · o'rtacha {{ '%.1f'|format(r.avg_hours) }} soat">
+          <a href="/group/{{ r.id }}"><span class="hb-l">{{ r.name }}</span>
+          <span class="hb-t"><span class="hb-f" style="width:{{ '%.1f'|format(r.avg_hours / rmax * 100) }}%"></span></span>
+          <span class="hb-v">{{ r.critical }} <small>kritik</small></span></a>
+        </li>
+        {% else %}<li class="empty">Ma'lumot yo'q.</li>{% endfor %}
+      </ul>
+      <p class="foot">Chiziq: guruhdagi o'rtacha qoldirilgan soat.</p>
+    </section>
+
+    {# ---------- Kafedralar ---------- #}
+    <section class="glass c5 card">
+      <div class="card-h"><h2>Kafedralar: top-5</h2><a class="muted" href="/dean/ozlashtirish">Hammasi →</a></div>
+      <ul class="hbars violet">
+        {% for k in kafedras %}
+        <li data-tip="{{ k.count }} ta baho · o'tish {{ '%.0f'|format(k.pass_rate) }}%">
+          <span class="hb-l">{{ loop.index }}. {{ k.name }}</span>
+          <span class="hb-t"><span class="hb-f" style="width:{{ '%.1f'|format(k.avg_pct) }}%"></span></span>
+          <span class="hb-v">{{ '%.1f'|format(k.avg_pct) }}%</span>
+        </li>
+        {% else %}<li class="empty">Yakuniy baholar hali yo'q.</li>{% endfor %}
+      </ul>
+      <p class="foot">O'rtacha yakuniy ball, 100 ballik shkalada.</p>
+    </section>
+
+    {# ---------- Kritik talabalar ---------- #}
+    <section class="glass c6 card">
+      <div class="card-h"><h2>{{ crit }}+ soat qoldirganlar</h2><a class="muted" href="/dean{% if fac %}?faculty={{ fac }}{% endif %}">To'liq ro'yxat →</a></div>
+      <ul class="people">
+        {% for r in top_students %}
+        <li><a href="/student/{{ r.student.id }}">
+          <span class="pn-av sm crit">{{ r.student.full_name[:1] }}</span>
+          <span class="feed-t"><b>{{ r.student.full_name }}</b><span>{{ r.student.group.name if r.student.group else '' }}</span></span>
+          <span class="hrs">{{ '%g'|format(r.counted) }} <small>soat</small></span></a></li>
+        {% else %}<li class="empty">{{ crit }}+ soat qoldirgan talaba yo'q. 🎉</li>{% endfor %}
+      </ul>
+    </section>
+
+    {# ---------- Imtihonlar ---------- #}
+    <section class="glass c3 card">
+      <div class="card-h"><h2>Yaqin imtihonlar</h2></div>
+      <ul class="feed">
+        {% for e in exams %}
+        <li><a href="/imtihonlar"><span class="date"><b>{{ e.date.strftime('%d') }}</b>{{ e.date.strftime('%m') }}</span>
+          <span class="feed-t"><b>{{ e.subject.name if e.subject else e.exam_type }}</b><span>{{ e.group.name }} · {{ e.start_time }}{% if e.room %} · {{ e.room }}{% endif %}</span></span></a></li>
+        {% else %}<li class="empty">Rejalashtirilgan imtihon yo'q.</li>{% endfor %}
+      </ul>
+    </section>
+
+    {# ---------- Kontrakt ---------- #}
+    <section class="glass c3 card">
+      <div class="card-h"><h2>Kontrakt</h2></div>
+      <div class="kpi-n sm">{{ debtors }}<small> qarzdor</small></div>
+      <div class="kpi-s">Jami qarz: {{ '{:,.0f}'.format(debt_sum).replace(',', ' ') }} so'm</div>
+      {% if not debtors and not debt_sum %}<p class="foot">HEMIS'dan kontrakt ma'lumoti kelmagan bo'lishi mumkin.</p>{% endif %}
+    </section>
+  </div>
+</main>
+<footer class="pn-foot">Ma'lumotlar HEMIS'dan olinadi (faqat o'qish).</footer>
+</body>
+</html>

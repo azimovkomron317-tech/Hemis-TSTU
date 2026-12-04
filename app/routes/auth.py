@@ -96,7 +96,7 @@ def login_admin(request: Request, login: str = Form(...), password: str = Form(.
     if not ok:
         return render(request, "login.html", error="Admin login yoki parol noto'g'ri", status_code=401)
     login_user(request, _upsert_user(db, f"a:{login}", full_name="Administrator", role="admin"))
-    return RedirectResponse("/dean", 303)
+    return RedirectResponse("/dean/panel", 303)
 
 
 # ---------- HEMIS oAuth ----------

@@ -182,3 +182,16 @@ def test_survey_anonymous(client, db):
     client.get("/login/demo/dean")
     res = client.get(f"/sorovnoma/{sid}/natija").text
     assert "5.00" in res
+
+
+def test_dean_panel(client, db):
+    r = client.get("/login/demo/dean", follow_redirects=False)
+    assert r.headers["location"] == "/dean/panel"
+    page = client.get("/dean/panel")
+    assert page.status_code == 200
+    assert "Fakultet holati" in page.text and "Davomat holati" in page.text
+
+
+def test_dean_panel_forbidden_for_student(client, db):
+    client.get("/login/demo/student")
+    assert client.get("/dean/panel").status_code == 403

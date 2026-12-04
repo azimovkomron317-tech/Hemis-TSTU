@@ -18,7 +18,7 @@
     <a href="/imtihonlar">Imtihonlar</a><a href="/elonlar">E'lonlar</a>
     {% if user.role in ('student','dean','admin') %}<a href="/sorovnoma">So'rovnoma</a>{% elif user.role in ('teacher','tutor') %}<a href="/sorovnoma">Baholarim</a>{% endif %}
     <a href="/xonalar">Xonalar</a>
-    {% if user.role in ('dean','admin') %}<a href="/dean">Dekanat</a><a href="/dean/stats">Grafiklar</a><a href="/dean/rating">Reyting</a><a href="/dean/ozlashtirish">O'zlashtirish</a>{% endif %}
+    {% if user.role in ('dean','admin') %}<a href="/dean/panel">Panel</a><a href="/dean">Dekanat</a><a href="/dean/stats">Grafiklar</a><a href="/dean/rating">Reyting</a><a href="/dean/ozlashtirish">O'zlashtirish</a>{% endif %}
     {% if user.role == 'admin' %}<a href="/admin">Boshqaruv</a>{% endif %}
   {% endif %}
   </nav>
