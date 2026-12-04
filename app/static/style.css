@@ -23,7 +23,7 @@ a{color:var(--brand);text-decoration:none}a:hover{text-decoration:underline}
 /* ---------- Orqa fon ---------- */
 .bg{position:fixed;inset:0;z-index:-1;background:#26343a url(/static/bg-forest.svg) center/cover no-repeat}
 .bg.custom{background-image:url(/static/bg.jpg)}
-.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(6,10,14,.66),rgba(6,10,14,.42) 55%,rgba(6,10,14,.62))}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(6,10,14,.55),rgba(6,10,14,.28) 55%,rgba(6,10,14,.5))}
 
 /* ---------- Shisha ---------- */
 .glass,.card,.stat{background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);
