@@ -56,9 +56,18 @@ async def verify_csrf(request: Request) -> None:
 
 
 def login_user(request: Request, user: User) -> None:
+    nxt = request.session.get("next")
     request.session.clear()
     request.session["uid"] = user.id
+    if nxt:
+        request.session["next"] = nxt
     csrf_token(request)
+
+
+def after_login(request: Request, user: User) -> str:
+    """Kirishdan oldin ochilgan sahifa bo'lsa (masalan QR havola), o'sha yerga qaytaradi."""
+    nxt = request.session.pop("next", None)
+    return nxt if nxt and nxt.startswith("/") and not nxt.startswith("//") else home_for(user)
 
 
 def home_for(user: User) -> str:

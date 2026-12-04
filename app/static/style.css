@@ -61,3 +61,10 @@ label.chk input{width:18px;height:18px}
 table.rooms td,table.rooms th{text-align:center;font-size:13px;min-width:96px}table.rooms td:first-child,table.rooms th:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
 td.free{color:var(--ok);background:#f2fbf6}td.busy{background:#fdeeee;color:var(--ink)}td.busy span{font-size:11px;color:var(--muted)}
 textarea{font:inherit}
+.qrwrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}@media(max-width:800px){.qrwrap{grid-template-columns:1fr}}
+.qrbox{display:flex;flex-direction:column;align-items:center}.qr{width:min(100%,520px);aspect-ratio:1}.qr svg{width:100%;height:100%}
+.names{columns:2;font-size:14px;padding-left:20px}@media(max-width:600px){.names{columns:1}}
+.likert{display:flex;gap:8px;flex-wrap:wrap}.likert label{display:flex}.likert input{position:absolute;opacity:0}
+.likert span{display:inline-flex;align-items:center;justify-content:center;width:48px;height:44px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-weight:600}
+.likert input:checked+span{background:var(--brand);color:#fff;border-color:var(--brand)}.likert input:focus-visible+span{outline:2px solid var(--brand);outline-offset:2px}
+.ann{border-left:4px solid var(--brand)}

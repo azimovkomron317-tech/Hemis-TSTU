@@ -40,6 +40,15 @@ def index(user=Depends(current_user_optional)):
 
 # ---------------- Talaba / talaba kartasi ----------------
 
+def _student_anns(db: Session, user: User, student: Student):
+    from datetime import datetime as _dt
+
+    from app.routes.extra import announcements_for
+
+    week_ago = _dt.now() - timedelta(days=7)
+    return [a for a in announcements_for(db, user, limit=3) if a.created_at and a.created_at >= week_ago]
+
+
 def _student_page(request: Request, db: Session, user: User, student: Student, own: bool, week: int = 0):
     s = get_settings()
     hours = sv.hours_for_student(db, s, student.id)
@@ -55,6 +64,7 @@ def _student_page(request: Request, db: Session, user: User, student: Student, o
         schedule=sv.schedule_for_group(db, student.group_id, start, end) if student.group_id else [],
         contract=sv.contract_for(db, student.id),
         can_info=sv.can_view_info(db, user, student), can_edit_info=sv.can_edit_info(db, user, student),
+        anns=_student_anns(db, user, student) if own else [],
         parents=db.scalars(select(ParentContact).where(ParentContact.student_id == student.id)).all(),
         parent_link=request.session.pop("parent_link", None) if request.session.get("parent_link_sid") == student.id else None,
         last_sync=_last_sync(db),
@@ -253,6 +263,24 @@ def dean_rating(request: Request, by: str = "group", faculty: int | None = None,
         fac_q = fac_q.where(Faculty.id == user.faculty_id)
     return render(request, "dean/rating.html", user=user, rows=rows, by=by, faculties=db.scalars(fac_q).all(),
                   f={"faculty": faculty}, by_gpa=sorted(rows, key=lambda r: -(r.avg_gpa or 0)),
+                  last_sync=_last_sync(db))
+
+
+@router.get("/dean/ozlashtirish")
+def dean_mastery(request: Request, faculty: int | None = None, group: int | None = None, all: int = 0,
+                 user: User = Depends(deanish), db: Session = Depends(get_db)):
+    s = get_settings()
+    fac = _scope_fac(user, faculty)
+    subjects, kafedras, groups_rows = sv.mastery(db, s, faculty_id=fac, group_id=group)
+    fac_q = select(Faculty).order_by(Faculty.name)
+    if user.role == "dean" and user.faculty_id:
+        fac_q = fac_q.where(Faculty.id == user.faculty_id)
+    grp_q = select(Group).order_by(Group.name)
+    if fac:
+        grp_q = grp_q.where(Group.faculty_id == fac)
+    return render(request, "dean/mastery.html", user=user, subjects=subjects, kafedras=kafedras if all else kafedras[:10],
+                  total_kafedras=len(kafedras), groups_rows=groups_rows, faculties=db.scalars(fac_q).all(),
+                  groups=db.scalars(grp_q).all(), f={"faculty": faculty, "group": group, "all": all},
                   last_sync=_last_sync(db))
 
 

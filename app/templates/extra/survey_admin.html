@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>O'qituvchilarni baholash</h1>
+<p class="sub">Talabalar o'z guruhiga dars beradigan o'qituvchilarni anonim baholaydi. Natija kamida {{ settings.survey_min_responses }} ta javob bo'lsa ko'rsatiladi.</p>
+<div class="card"><form method="post" action="/sorovnoma" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <input name="title" value="{{ default_title }}" style="min-width:280px"><button class="btn">So'rovnoma ochish</button></form></div>
+<div class="card"><table><tr><th>So'rovnoma</th><th>Holat</th><th></th></tr>
+{% for s in surveys %}<tr><td>{{ s.title }} <span class="muted">{{ s.created_at.strftime('%d.%m.%Y') }}</span></td>
+  <td>{% if s.is_open %}<span class="badge ok">ochiq</span>{% else %}<span class="muted">yopiq</span>{% endif %}</td>
+  <td class="row" style="justify-content:flex-end"><a class="btn ghost sm" href="/sorovnoma/{{ s.id }}/natija">Natijalar</a>
+    <form method="post" action="/sorovnoma/{{ s.id }}/holat"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm">{{ 'Yopish' if s.is_open else 'Qayta ochish' }}</button></form></td></tr>
+{% else %}<tr><td colspan="3" class="muted">So'rovnoma yo'q.</td></tr>{% endfor %}</table></div>
+{% endblock %}

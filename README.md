@@ -23,6 +23,7 @@ HEMIS'dan avtomatik olib keladi va har kimga **faqat o'ziga tegishli qismini** k
 * **Haftalik hisobot:** har dushanba 09:00 da dekanat guruhiga, dekanlarga (o'z fakulteti) va kuratorlarga (o'z guruhlari): o'tgan haftada eng ko'p dars qoldirganlar va yangi 74+ talabalar.
 * **Grafiklar va reyting:** haftalik davomat dinamikasi, eng ko'p qoldirilgan fanlar, guruh/fakultetlar reytingi (davomat va GPA).
 * **Kontrakt:** talaba sahifasida to'lov holati va qarzdorlik (HEMIS'da bo'lsa).
+* **Yangi bo'limlar:** imtihonlar, e'lonlar, QR-davomat, o'qituvchini baholash, kafedralar reytingi (pastda batafsil).
 * **Telegram bot:** `/soat` (qoldirilgan soatlar), `/jadval` (bugun va ertangi darslar), `/stop`.
 * **Kirish:** HEMIS oAuth (xodim va talaba; HEMIS sahifasida OneID ham bor) yoki talabaning HEMIS login/paroli. Alohida parol yaratilmaydi.
 * **Demo rejim:** HEMIS API kaliti bo'lmasa ham sayt sinov ma'lumotlari bilan to'liq ishlaydi.
@@ -156,6 +157,27 @@ Yangi ariza turi qo'shish: `app/arizalar.py` dagi `TYPES` ro'yxati. Fayllar `UPL
 *Xonalar* sahifasi (hamma uchun): tanlangan kun bo'yicha har bir auditoriya qaysi parada band (guruh, fan) yoki bo'sh.
 Para tanlansa, shu paradagi bo'sh xonalar ro'yxati chiqadi. Ma'lumot HEMIS dars jadvali va auditoriyalar ro'yxatidan
 (`HEMIS_AUDITORIUM_ENDPOINT`) olinadi.
+
+## Imtihonlar, e'lonlar, QR-davomat, so'rovnoma
+
+* **Imtihonlar:** dekanat imtihon qo'shadi (guruh, fan, sana, vaqt, xona, imtihon oluvchi) - guruhga Telegram xabar boradi.
+  *Natijani e'lon qilish* bosilganda talaba o'z yakuniy bahosini saytda va Telegram'da ko'radi.
+* **E'lonlar:** dekanat (butun universitet/fakultet/kurs/guruh), kurator (faqat o'z guruhi) e'lon yozadi -
+  saytda va Telegram'da chiqadi. Talaba sahifasida oxirgi haftadagi e'lonlar ko'rinadi.
+* **QR-davomat** (o'qituvchi uchun yordamchi ro'yxat, rasmiy davomat HEMIS'da qoladi):
+  * QR-kod har `QR_ROTATE_SECONDS` (15) soniyada yangilanadi - rasmga olib yuborilgan kod tez eskiradi;
+  * akkaunt birinchi belgilashda telefonga bog'lanadi, boshqa telefondan belgilab bo'lmaydi
+    (telefon almashsa, dekanat talaba kartasida *Telefonni ajratish* tugmasini bosadi);
+  * bitta telefondan bitta darsga faqat bitta talaba belgilanadi;
+  * ixtiyoriy: `CAMPUS_LAT`/`CAMPUS_LON`/`CAMPUS_RADIUS_M` (joylashuv) va `QR_ALLOWED_IP_PREFIXES` (universitet Wi-Fi);
+  * o'qituvchi ekranida belgilaganlar soni va ro'yxati, sessiya yopilgach belgilamaganlar ro'yxati.
+  * Cheklov: talaba telefoni va parolini o'rtog'iga bersa, texnik himoya yetmaydi - o'qituvchi xonadagi sonni solishtiradi.
+* **O'qituvchini baholash:** dekanat so'rovnoma ochadi, talaba o'z guruhiga dars beradigan o'qituvchilarni 5 ta savol
+  bo'yicha baholaydi. Javob **anonim** (talaba ID si javob bilan saqlanmaydi), natija kamida `SURVEY_MIN_RESPONSES` (3)
+  javob bo'lsa ko'rsatiladi. O'qituvchi yopilgan so'rovnoma bo'yicha o'z natijasini ko'radi.
+* **Fanlarni o'zlashtirish va kafedralar reytingi:** yakuniy nazorat natijalari bo'yicha fanlar, guruhlar va kafedralar
+  kesimida o'rtacha ball va o'zlashtirish foizi; kafedralar top-10. Kafedra fanni o'sha guruhga o'qitgan o'qituvchining
+  kafedrasi bo'yicha aniqlanadi (HEMIS xodimlar ro'yxatidagi `department`).
 
 ## Talaba anketasi
 

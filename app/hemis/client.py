@@ -171,6 +171,9 @@ class HemisApiSource:
                 faculty_id=_int(_g(it, "department", "id")),
                 faculty_name=_g(it, "department", "name", default=""),
                 position=_g(it, "staffPosition", "name", default=""),
+                # O'qituvchining "department"i odatda kafedra bo'ladi (structureType = kafedra)
+                kafedra_id=_int(_g(it, "department", "id")) if "kafedra" in str(_g(it, "department", "structureType", "name", default="")).lower() or _g(it, "department", "structureType", "code", default="") == "12" else None,
+                kafedra_name=_g(it, "department", "name", default=""),
             )
 
     def attendance(self) -> Iterator[AttendanceRec]:

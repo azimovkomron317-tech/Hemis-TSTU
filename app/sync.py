@@ -18,7 +18,8 @@ from app.config import Settings, get_settings
 from app.hemis import get_source
 from app.hemis.base import HemisSource
 from app.models import (
-    Attendance, Contract, Employee, Faculty, Grade, Group, Room, ScheduleItem, Student, Subject, SyncLog, TutorGroup,
+    Attendance, Contract, Employee, Faculty, Grade, Group, Kafedra, Room, ScheduleItem, Student, Subject, SyncLog,
+    TutorGroup,
 )
 
 log = logging.getLogger(__name__)
@@ -101,10 +102,15 @@ def _do_sync(db: Session, src: HemisSource) -> dict:
             social_category=s.social_category, email=s.email, education_form=s.education_form,
             payment_form=s.payment_form,
         ))
+    kafedras = {e.kafedra_id: (e.kafedra_name, e.faculty_id) for e in employees if e.kafedra_id}
+    for kid, (kname, kfac) in kafedras.items():
+        db.merge(Kafedra(id=kid, name=kname or f"Kafedra #{kid}", faculty_id=kfac))
+    db.flush()
     for e in employees:
         db.merge(Employee(
             id=e.id, full_name=e.full_name, short_name=e.short_name, employee_id_number=e.employee_id_number,
             faculty_id=e.faculty_id if e.faculty_id in cache.faculties else None, position=e.position,
+            kafedra_id=e.kafedra_id,
         ))
     db.flush()
     stats["students"], stats["employees"] = len(students), len(employees)

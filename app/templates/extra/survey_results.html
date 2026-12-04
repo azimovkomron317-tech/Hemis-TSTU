@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<a href="/sorovnoma" class="muted">← So'rovnomalar</a>
+<h1>{{ s_.title }}</h1>
+<p class="sub">5 ballik shkala. Kamida {{ settings.survey_min_responses }} ta javob bo'lmasa, anonimlik uchun natija yashiriladi.</p>
+<div class="card" style="overflow-x:auto"><table>
+  <tr><th>#</th><th>O'qituvchi</th><th class="num">Javoblar</th>{% for k, l in QUESTIONS %}<th class="num" title="{{ l }}">{{ loop.index }}</th>{% endfor %}<th class="num">O'rtacha</th></tr>
+  {% for r in results %}<tr><td>{{ loop.index }}</td><td>{{ r.emp.full_name }}</td><td class="num">{{ r.n }}</td>
+    {% for k, l in QUESTIONS %}<td class="num">{{ '%.1f'|format(r.avgs[k]) if not r.hidden else '' }}</td>{% endfor %}
+    <td class="num">{% if r.hidden %}<span class="muted">kam javob</span>{% else %}<span class="badge {{ 'ok' if r.total >= 4 else ('notice' if r.total >= 3 else 'danger') }}">{{ '%.2f'|format(r.total) }}</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="9" class="muted">Hali javob yo'q.</td></tr>{% endfor %}
+</table>
+<p class="muted" style="font-size:13px">{% for k, l in QUESTIONS %}{{ loop.index }} - {{ l }}{% if not loop.last %}; {% endif %}{% endfor %}</p></div>
+{% for r in results if r.comments %}<div class="card"><h2>{{ r.emp.full_name }}: izohlar</h2>{% for c in r.comments %}<p class="msg msgbody">{{ c }}</p>{% endfor %}</div>{% endfor %}
+{% endblock %}

@@ -5,7 +5,7 @@ To'liq ro'yxat va izohlar uchun `.env.example` ga qarang.
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -73,6 +73,18 @@ class Settings(BaseSettings):
     # Qarzdorlik: shu bahodan past yakuniy baho qarz hisoblanadi
     pass_grade: float = 60.0
 
+    # --- QR-davomat ---
+    qr_session_minutes: int = 15        # sessiya necha daqiqa ochiq turadi
+    qr_rotate_seconds: int = 15         # QR-kod necha soniyada yangilanadi
+    # Universitet joylashuvi (bo'sh = tekshirilmaydi) va ruxsat radiusi
+    campus_lat: float | None = None
+    campus_lon: float | None = None
+    campus_radius_m: int = 500
+    # Faqat shu IP boshlanishlaridan (universitet Wi-Fi) ruxsat, vergul bilan. Bo'sh = tekshirilmaydi
+    qr_allowed_ip_prefixes: str = ""
+    # So'rovnoma natijasi kamida shuncha javob bo'lsa ko'rsatiladi (anonimlik uchun)
+    survey_min_responses: int = 3
+
     # --- Telegram ---
     telegram_bot_token: str = ""
     telegram_bot_username: str = ""
@@ -86,6 +98,11 @@ class Settings(BaseSettings):
     # Mahalliy administrator (HEMIS ishlamay qolsa ham kirish uchun)
     admin_login: str = "admin"
     admin_password: str = Field(default="", description="Bo'sh bo'lsa admin kirishi o'chiq")
+
+    @field_validator("campus_lat", "campus_lon", mode="before")
+    @classmethod
+    def _empty_none(cls, v):
+        return None if v in ("", None) else v
 
     @property
     def thresholds(self) -> list[int]:

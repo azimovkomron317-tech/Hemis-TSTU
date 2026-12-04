@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Imtihonlar</h1>
+<p class="sub">Imtihon jadvali{% if user.role == 'student' %} va natijalaringiz{% endif %}.</p>
+{% if can_edit %}
+<details class="card"><summary><b>Imtihon qo'shish</b></summary>
+  <form method="post" action="/imtihonlar" class="anketa" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="fgrid">
+      <label>Guruh<select name="group_id" required>{% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}</select></label>
+      <label>Fan<select name="subject_id" required>{% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></label>
+      <label>Turi<select name="exam_type"><option>Yakuniy nazorat</option><option>Oraliq nazorat</option><option>Qayta topshirish</option></select></label>
+      <label>Sana<input type="date" name="day" required></label>
+      <label>Vaqt<input type="time" name="start_time"></label>
+      <label>Xona<input name="room" placeholder="masalan 2-108"></label>
+      <label>Imtihon oluvchi<input name="examiner"></label>
+    </div>
+    <p><button class="btn">Qo'shish va guruhga xabar berish</button> <a href="/xonalar" class="muted">Bo'sh xonani tekshirish</a></p>
+  </form>
+</details>
+{% endif %}
+<div class="card">
+  <table>
+    <tr><th>Sana</th><th>Vaqt</th>{% if user.role != 'student' %}<th>Guruh</th>{% endif %}<th>Fan</th><th class="hide-sm">Turi</th><th>Xona</th><th class="hide-sm">Imtihon oluvchi</th><th>Natija</th>{% if can_edit %}<th></th>{% endif %}</tr>
+    {% for e in exams %}
+    <tr {% if e.date < today %}class="muted"{% endif %}><td>{{ weekday(e.date) }}, {{ e.date|d }}</td><td>{{ e.start_time }}</td>
+      {% if user.role != 'student' %}<td>{{ e.group.name }}</td>{% endif %}
+      <td>{{ e.subject.name if e.subject else '' }}</td><td class="hide-sm">{{ e.exam_type }}</td><td>{{ e.room }}</td><td class="hide-sm">{{ e.examiner }}</td>
+      <td>{% if user.role == 'student' %}
+            {% if e.results_published %}{% set g = results.get(e.id) %}{% if g %}<span class="badge {{ 'ok' if g.grade / g.max_grade * 100 >= settings.pass_grade else 'danger' }}">{{ g.grade|h }} / {{ g.max_grade|h }}</span>{% else %}-{% endif %}
+            {% else %}<span class="muted">e'lon qilinmagan</span>{% endif %}
+          {% else %}{% if e.results_published %}<span class="badge ok">e'lon qilingan</span>{% else %}<span class="muted">yo'q</span>{% endif %}{% endif %}</td>
+      {% if can_edit %}<td class="row" style="flex-wrap:nowrap">
+        {% if not e.results_published %}<form method="post" action="/imtihonlar/{{ e.id }}/natija"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm">Natijani e'lon qilish</button></form>{% endif %}
+        <form method="post" action="/imtihonlar/{{ e.id }}/ochirish"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm">O'chirish</button></form></td>{% endif %}
+    </tr>
+    {% else %}<tr><td colspan="9" class="muted">Imtihonlar hali kiritilmagan.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

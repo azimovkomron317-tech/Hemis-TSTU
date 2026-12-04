@@ -55,6 +55,13 @@ class Student(Base):
     faculty: Mapped[Faculty | None] = relationship()
 
 
+class Kafedra(Base):
+    __tablename__ = "kafedras"
+    id: Mapped[int] = mapped_column(primary_key=True)  # HEMIS department.id (kafedra)
+    name: Mapped[str] = mapped_column(String(255))
+    faculty_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
 class Employee(Base):
     __tablename__ = "employees"
     id: Mapped[int] = mapped_column(primary_key=True)  # HEMIS employee.id
@@ -63,6 +70,8 @@ class Employee(Base):
     short_name: Mapped[str] = mapped_column(String(255), default="")
     faculty_id: Mapped[int | None] = mapped_column(ForeignKey("faculties.id"), nullable=True)
     position: Mapped[str] = mapped_column(String(255), default="")
+    kafedra_id: Mapped[int | None] = mapped_column(ForeignKey("kafedras.id"), nullable=True, index=True)
+    kafedra: Mapped[Kafedra | None] = relationship()
 
 
 class Subject(Base):
@@ -263,6 +272,104 @@ class Room(Base):
     type: Mapped[str] = mapped_column(String(100), default="")
 
 
+class Exam(Base):
+    """Imtihon (dekanat kiritadi). Natijalar e'lon qilinganda talabalar yakuniy bahoni ko'radi."""
+
+    __tablename__ = "exams"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id"), index=True)
+    subject_id: Mapped[int | None] = mapped_column(ForeignKey("subjects.id"), nullable=True)
+    exam_type: Mapped[str] = mapped_column(String(100), default="Yakuniy nazorat")
+    date: Mapped[date] = mapped_column(Date, index=True)
+    start_time: Mapped[str] = mapped_column(String(10), default="")
+    room: Mapped[str] = mapped_column(String(100), default="")
+    examiner: Mapped[str] = mapped_column(String(255), default="")
+    results_published: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    group: Mapped[Group] = relationship()
+    subject: Mapped[Subject | None] = relationship()
+
+
+class Announcement(Base):
+    """E'lon. target: all | faculty | level | group (+ target_value)."""
+
+    __tablename__ = "announcements"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    title: Mapped[str] = mapped_column(String(255))
+    body: Mapped[str] = mapped_column(Text, default="")
+    target: Mapped[str] = mapped_column(String(20), default="all")
+    target_value: Mapped[str] = mapped_column(String(100), default="")
+    target_label: Mapped[str] = mapped_column(String(255), default="")
+    # Dekan faqat o'z fakultetiga yozadi: shu holda e'lon shu fakultet bilan cheklanadi
+    scope_faculty_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    sent_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
+    author: Mapped["User"] = relationship()
+
+
+class QrSession(Base):
+    """O'qituvchi ochgan QR-davomat sessiyasi."""
+
+    __tablename__ = "qr_sessions"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    teacher_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    group_ids: Mapped[list] = mapped_column(JSON, default=list)
+    subject: Mapped[str] = mapped_column(String(255), default="")
+    secret: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    teacher: Mapped["User"] = relationship()
+
+
+class QrCheckin(Base):
+    __tablename__ = "qr_checkins"
+    __table_args__ = (UniqueConstraint("session_id", "student_id", name="uq_qr_student"),
+                      UniqueConstraint("session_id", "device_id", name="uq_qr_device"))
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("qr_sessions.id"), index=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"))
+    device_id: Mapped[str] = mapped_column(String(64))
+    ip: Mapped[str] = mapped_column(String(64), default="")
+    distance_m: Mapped[float | None] = mapped_column(Float, nullable=True)
+    at: Mapped[datetime] = mapped_column(DateTime)
+    student: Mapped[Student] = relationship()
+
+
+class Survey(Base):
+    """O'qituvchini baholash so'rovnomasi."""
+
+    __tablename__ = "surveys"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    title: Mapped[str] = mapped_column(String(255))
+    is_open: Mapped[bool] = mapped_column(Boolean, default=True)
+    faculty_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class SurveyResponse(Base):
+    """Anonim javob: talaba ID si saqlanmaydi."""
+
+    __tablename__ = "survey_responses"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    survey_id: Mapped[int] = mapped_column(ForeignKey("surveys.id"), index=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    answers: Mapped[dict] = mapped_column(JSON, default=dict)
+    comment: Mapped[str] = mapped_column(Text, default="")
+
+
+class SurveyDone(Base):
+    """Kim qaysi o'qituvchini baholab bo'lgani (takrorlanmasligi uchun). Javob bilan bog'lanmaydi."""
+
+    __tablename__ = "survey_done"
+    __table_args__ = (UniqueConstraint("survey_id", "student_id", "employee_id", name="uq_survey_done"),)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    survey_id: Mapped[int] = mapped_column(ForeignKey("surveys.id"))
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"))
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"))
+
+
 ROLES = ("student", "tutor", "teacher", "dean", "admin")
 
 
@@ -280,6 +387,8 @@ class User(Base):
     faculty_id: Mapped[int | None] = mapped_column(ForeignKey("faculties.id"), nullable=True)
     telegram_chat_id: Mapped[str | None] = mapped_column(String(50), nullable=True)
     telegram_link_token: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
+    # QR-davomat uchun talabaning telefoni (birinchi belgilashda bog'lanadi)
+    device_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

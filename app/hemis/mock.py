@@ -35,8 +35,17 @@ TUTORS = [(601, "Abdurahmonova Saida Komilovna", 1, [101, 102]), (602, "Yo'ldosh
           (603, "Karimova Nilufar Baxromovna", 2, [201, 202, 203])]
 TEACHERS = [(501, "Jumayev Jamshid Nurmatovich", 1), (502, "Matanova Mohira Chorievna", 1),
             (503, "Sultonov Akmal Botirovich", 1), (504, "Rasulova Nigora Akramovna", 1),
+            (509, "Nurmatov Bobur Alisherovich", 1), (510, "G'aniyeva Shoira Tolibovna", 1),
             (505, "Hamidov Sherzod Olimovich", 2), (506, "Qosimova Dildora Raxmatovna", 2),
-            (507, "Eshonqulov Baxtiyor Ismoilovich", 2), (508, "Tursunova Zulfiya Anvarovna", 2)]
+            (507, "Eshonqulov Baxtiyor Ismoilovich", 2), (508, "Tursunova Zulfiya Anvarovna", 2),
+            (511, "Ismoilov Farrux Odilovich", 2), (512, "Mamatqulova Gulchehra Rustamovna", 2)]
+# Har o'qituvchi bitta kafedrada
+KAFEDRAS = {501: (31, "Oliy matematika kafedrasi"), 502: (32, "Dasturiy injiniring kafedrasi"),
+            503: (33, "Fizika kafedrasi"), 504: (34, "Xorijiy tillar kafedrasi"),
+            509: (35, "Axborot texnologiyalari kafedrasi"), 510: (36, "Ijtimoiy fanlar kafedrasi"),
+            505: (37, "Elektrotexnika kafedrasi"), 506: (38, "Energetika kafedrasi"),
+            507: (39, "Kompyuter tarmoqlari kafedrasi"), 508: (40, "Ma'lumotlar bazasi kafedrasi"),
+            511: (41, "Avtomatika kafedrasi"), 512: (42, "Iqtisodiyot kafedrasi")}
 PAIRS = [("1", "08:30", "09:50"), ("2", "10:00", "11:20"), ("3", "11:30", "12:50"), ("4", "13:30", "14:50")]
 TYPES = ["Ma'ruza", "Amaliy", "Laboratoriya", "Seminar"]
 
@@ -99,9 +108,11 @@ class MockHemisSource:
                               faculty_name=dict(FACULTIES)[fac], position="Tyutor")
         for tid, name, fac in TEACHERS:
             parts = name.split()
+            kid, kname = KAFEDRAS[tid]
             yield EmployeeRec(id=tid, full_name=name, short_name=f"{parts[0]} {parts[1][0]}. {parts[2][0]}.",
                               employee_id_number=f"EMP{tid}", faculty_id=fac,
-                              faculty_name=dict(FACULTIES)[fac], position="Dotsent")
+                              faculty_name=dict(FACULTIES)[fac], position="Dotsent",
+                              kafedra_id=kid, kafedra_name=kname)
 
     def tutor_groups(self) -> Iterator[TutorGroupRec]:
         names = {g[0]: g[1] for g in GROUPS}
@@ -168,9 +179,10 @@ class MockHemisSource:
     def grades(self) -> Iterator[GradeRec]:
         rnd = random.Random(self.seed + 3)
         for s in self._students:
-            for sid, sname, _ in self.group_subjects[s.group_id]:
+            for sid, sname, tid in self.group_subjects[s.group_id]:
+                lo = 0.30 + (tid % 7) * 0.05  # kafedralar o'rtasida farq bo'lishi uchun
                 for exam, mx, final in (("Joriy nazorat", 30, False), ("Oraliq nazorat", 20, False), ("Yakuniy nazorat", 100, True)):
-                    base = rnd.uniform(0.35, 1.0)
+                    base = rnd.uniform(lo, 1.0)
                     yield GradeRec(student_id=s.id, subject_id=sid, subject_name=sname, exam_type=exam,
                                    grade=round(base * mx, 1), max_grade=mx, is_final=final,
                                    semester_code="13", semester_name="Joriy semestr")

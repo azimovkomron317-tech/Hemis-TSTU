@@ -420,3 +420,73 @@ def room_grid(db: Session, day: date, building: str = ""):
             busy.setdefault(it.auditorium, {})[it.lesson_pair] = it
     pair_list = sorted(pairs.items(), key=lambda p: (len(p[0]), p[0]))
     return rooms, pair_list, busy
+
+
+# ---------- fanlarni o'zlashtirish va kafedralar ----------
+
+@dataclass
+class MasteryRow:
+    key: int | str
+    name: str
+    count: int          # baholar soni (talaba x fan)
+    avg_pct: float      # o'rtacha yakuniy ball, %
+    pass_rate: float    # o'tganlar ulushi, %
+    extra: str = ""
+
+
+def _teacher_map(db: Session) -> dict[tuple[int, int], int]:
+    """(guruh, fan) -> shu fanni shu guruhga o'qitgan o'qituvchi (eng ko'p dars bo'yicha)."""
+    from collections import Counter
+
+    cnt: Counter = Counter()
+    for g, sub, e in db.execute(select(ScheduleItem.group_id, ScheduleItem.subject_id, ScheduleItem.employee_id)):
+        if g and sub and e:
+            cnt[(g, sub, e)] += 1
+    for g, sub, e in db.execute(select(Attendance.group_id, Attendance.subject_id, Attendance.employee_id).distinct()):
+        if g and sub and e:
+            cnt[(g, sub, e)] += 1
+    best: dict[tuple[int, int], tuple[int, int]] = {}
+    for (g, sub, e), n in cnt.items():
+        if n > best.get((g, sub), (0, 0))[1]:
+            best[(g, sub)] = (e, n)
+    return {k: v[0] for k, v in best.items()}
+
+
+def mastery(db: Session, settings: Settings, *, faculty_id: int | None = None, group_id: int | None = None):
+    """Yakuniy nazorat natijalari bo'yicha fanlar, kafedralar va guruhlar kesimida o'zlashtirish."""
+    from app.models import Kafedra
+
+    q = (select(Grade.grade, Grade.max_grade, Grade.subject_id, Student.group_id)
+         .join(Student, Student.id == Grade.student_id).where(Grade.is_final.is_(True)))
+    if faculty_id:
+        q = q.where(Student.faculty_id == faculty_id)
+    if group_id:
+        q = q.where(Student.group_id == group_id)
+    tmap = _teacher_map(db)
+    emp_kaf = dict(db.execute(select(Employee.id, Employee.kafedra_id)).all())
+    kaf_names = dict(db.execute(select(Kafedra.id, Kafedra.name)).all())
+    sub_names = dict(db.execute(select(Subject.id, Subject.name)).all())
+    grp_names = dict(db.execute(select(Group.id, Group.name)).all())
+    agg: dict[str, dict] = {"subject": {}, "kafedra": {}, "group": {}}
+
+    def add(kind, key, pct):
+        a = agg[kind].setdefault(key, [0, 0.0, 0])
+        a[0] += 1
+        a[1] += pct
+        a[2] += int(pct >= settings.pass_grade)
+
+    for grade, mx, sub, grp in db.execute(q):
+        pct = grade / mx * 100 if mx else grade
+        if sub:
+            add("subject", sub, pct)
+            kid = emp_kaf.get(tmap.get((grp, sub)))
+            if kid:
+                add("kafedra", kid, pct)
+        if grp:
+            add("group", grp, pct)
+
+    def rows(kind, names):
+        out = [MasteryRow(k, names.get(k, str(k)), a[0], a[1] / a[0], a[2] / a[0] * 100) for k, a in agg[kind].items()]
+        return sorted(out, key=lambda r: (-r.avg_pct, -r.pass_rate))
+
+    return rows("subject", sub_names), rows("kafedra", kaf_names), rows("group", grp_names)

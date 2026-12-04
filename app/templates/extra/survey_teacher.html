@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Mening baholarim</h1>
+<p class="sub">Talabalarning anonim so'rovnomasi natijalari (yopilgan so'rovnomalar).</p>
+{% for s in surveys %}{% set rs = results[s.id] %}
+<div class="card"><h2>{{ s.title }}</h2>
+  {% if rs and not rs[0].hidden %}{% set r = rs[0] %}
+    {% for k, l in QUESTIONS %}<div class="hrow"><span class="hl" title="{{ l }}">{{ l }}</span><div class="bar"><span class="ok" style="width:{{ r.avgs[k] / 5 * 100 }}%"></span></div><span class="hv">{{ '%.1f'|format(r.avgs[k]) }}</span></div>{% endfor %}
+    <p class="muted">{{ r.n }} ta javob · o'rtacha {{ '%.2f'|format(r.total) }}</p>
+    {% for c in r.comments %}<p class="msg msgbody">{{ c }}</p>{% endfor %}
+  {% else %}<p class="muted">Natija yo'q yoki javoblar kam.</p>{% endif %}
+</div>
+{% else %}<div class="card muted">Hozircha natija yo'q.</div>{% endfor %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="login">
+<h1>Davomat</h1>
+{% if q %}<p class="sub">{{ q.subject }} · {{ q.teacher.full_name }}</p>{% endif %}
+{% if done %}
+  <div class="card"><p style="font-size:22px;margin:0">✅ Belgilandingiz</p><p class="muted">{{ user.full_name }}, darsdagi ishtirokingiz qayd etildi.</p></div>
+{% elif error %}
+  <div class="alert err">{{ error }}</div>
+{% else %}
+  <div class="card">
+    <p>{{ user.full_name }}, darsda ekanligingizni tasdiqlang.</p>
+    <form method="post" id="f"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="t" value="{{ t }}">
+      <input type="hidden" name="lat" id="lat"><input type="hidden" name="lon" id="lon">
+      <button class="btn" style="width:100%;min-height:48px" id="b">Men darsdaman</button></form>
+    {% if need_geo %}<p class="muted" style="font-size:13px">Joylashuvingiz bir marta tekshiriladi (universitet hududida ekanligingiz).</p>{% endif %}
+  </div>
+  {% if need_geo %}<script>{
+    const f=document.getElementById('f'),b=document.getElementById('b');
+    f.addEventListener('submit',e=>{if(document.getElementById('lat').value)return;e.preventDefault();b.disabled=true;b.textContent='Joylashuv aniqlanmoqda...';
+      navigator.geolocation.getCurrentPosition(p=>{document.getElementById('lat').value=p.coords.latitude;document.getElementById('lon').value=p.coords.longitude;f.submit();},
+        ()=>{b.disabled=false;b.textContent='Men darsdaman';alert('Joylashuvga ruxsat bering');},{enableHighAccuracy:true,timeout:15000});});
+  }</script>{% endif %}
+{% endif %}
+</div>
+{% endblock %}

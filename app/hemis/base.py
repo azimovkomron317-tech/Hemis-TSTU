@@ -44,6 +44,8 @@ class EmployeeRec:
     faculty_id: int | None = None
     faculty_name: str = ""
     position: str = ""
+    kafedra_id: int | None = None
+    kafedra_name: str = ""
 
 
 @dataclass

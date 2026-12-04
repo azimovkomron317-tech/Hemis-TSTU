@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% macro mtable(rows, label, link=none) %}
+<table><tr><th>#</th><th>{{ label }}</th><th class="num">Baholar</th><th style="width:34%">O'rtacha ball</th><th class="num">O'zlashtirish</th></tr>
+{% for r in rows %}<tr><td>{{ loop.index }}</td><td>{% if link %}<a href="{{ link }}{{ r.key }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>
+  <td class="num">{{ r.count }}</td>
+  <td><div class="hrow" style="grid-template-columns:1fr 46px;margin:0"><div class="bar"><span class="{{ 'ok' if r.avg_pct >= 70 else ('notice' if r.avg_pct >= settings.pass_grade else 'danger') }}" style="width:{{ r.avg_pct|round(1) }}%"></span></div><span class="hv">{{ r.avg_pct|round(1) }}</span></div></td>
+  <td class="num"><b>{{ r.pass_rate|round(1) }}%</b></td></tr>
+{% else %}<tr><td colspan="5" class="muted">Ma'lumot yo'q.</td></tr>{% endfor %}
+</table>
+{% endmacro %}
+{% block content %}
+<h1>Fanlarni o'zlashtirish</h1>
+<p class="sub">Yakuniy nazorat natijalari bo'yicha. O'rtacha ball 100 ballik shkalada, o'zlashtirish = {{ settings.pass_grade|h }} va undan yuqori ball olganlar ulushi.</p>
+<div class="card">
+  <form class="filters" method="get">
+    {% if not (user.role == 'dean' and user.faculty_id) %}
+    <label>Fakultet (talabalar)<br><select name="faculty" onchange="this.form.group.value='';this.form.submit()"><option value="">Hammasi</option>
+      {% for x in faculties %}<option value="{{ x.id }}" {% if f.faculty == x.id %}selected{% endif %}>{{ x.name }}</option>{% endfor %}</select></label>
+    {% endif %}
+    <label>Guruh<br><select name="group" onchange="this.form.submit()"><option value="">Hammasi</option>
+      {% for x in groups %}<option value="{{ x.id }}" {% if f.group == x.id %}selected{% endif %}>{{ x.name }}</option>{% endfor %}</select></label>
+  </form>
+</div>
+<div class="card">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Kafedralar reytingi{% if not f.all and total_kafedras > 10 %} (top 10){% endif %}</h2>
+  {% if total_kafedras > 10 %}<a class="btn ghost sm" href="?faculty={{ f.faculty or '' }}&group={{ f.group or '' }}&all={{ 0 if f.all else 1 }}">{{ "Top 10" if f.all else "Hammasi (%d)"|format(total_kafedras) }}</a>{% endif %}</div>
+  <p class="muted" style="font-size:13px">Kafedra natijasi: shu kafedra o'qituvchilari dars bergan fanlardan talabalar olgan yakuniy baholar.</p>
+  {{ mtable(kafedras, "Kafedra") }}
+</div>
+<div class="two">
+  <div class="card"><h2>Fanlar kesimida</h2>{{ mtable(subjects, "Fan") }}</div>
+  <div class="card"><h2>Guruhlar kesimida</h2>{{ mtable(groups_rows, "Guruh", "/group/") }}</div>
+</div>
+{% endblock %}

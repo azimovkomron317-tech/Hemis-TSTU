@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>QR-davomat</h1>
+<p class="sub">Darsda QR-kodni ekranga chiqaring, talabalar o'z telefonidan skanerlaydi. Kod har {{ settings.qr_rotate_seconds }} soniyada yangilanadi, sessiya {{ settings.qr_session_minutes }} daqiqa ochiq turadi. Bu yordamchi ro'yxat: rasmiy davomat HEMIS'da.</p>
+<div class="card">
+  <h2>Yangi sessiya</h2>
+  <form method="post" action="/qr" class="anketa"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="fgrid">
+      <div class="wide"><label style="margin-bottom:6px">Guruh(lar)</label>
+        <div class="row">{% for g in groups %}<label class="chk"><input type="checkbox" name="group_ids" value="{{ g.id }}"> {{ g.name }}</label>{% else %}<span class="muted">Guruh yo'q</span>{% endfor %}</div></div>
+      <label class="wide">Fan / mavzu<input name="subject" list="today" placeholder="masalan: Oliy matematika, 2-para">
+        <datalist id="today">{% for it in today %}<option value="{{ it.subject.name if it.subject else '' }}, {{ it.lesson_pair }}-para">{% endfor %}</datalist></label>
+    </div>
+    <p><button class="btn">QR-kodni ochish</button></p>
+  </form>
+</div>
+<div class="card">
+  <h2>Oxirgi sessiyalar</h2>
+  <table><tr><th>Vaqt</th><th>Fan</th><th class="num">Belgilagan</th><th>Holat</th></tr>
+  {% for q in sessions %}<tr><td><a href="/qr/{{ q.id }}">{{ q.created_at.strftime('%d.%m.%Y %H:%M') }}</a></td><td>{{ q.subject }}</td><td class="num">{{ counts[q.id] }}</td>
+    <td>{% if q.expires_at > now %}<span class="badge ok">ochiq</span>{% else %}<span class="muted">yopilgan</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Hali yo'q.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

@@ -17,7 +17,7 @@ from app.db import get_db
 from app.hemis import get_source
 from app.hemis.base import HemisError
 from app.models import Employee, Student, User
-from app.security import current_user_optional, home_for, login_user, verify_csrf
+from app.security import after_login, current_user_optional, home_for, login_user, verify_csrf
 from app.services import find_employee, tutor_group_ids
 from app.web import render
 
@@ -84,8 +84,9 @@ def login_student(request: Request, login: str = Form(...), password: str = Form
     if not student:
         return render(request, "login.html", status_code=404,
                       error="Siz HEMIS'da topildingiz, lekin portal bazasida hali yo'qsiz. Sinxronlashdan keyin qayta urining.")
-    login_user(request, _student_user(db, student))
-    return RedirectResponse("/me", 303)
+    user = _student_user(db, student)
+    login_user(request, user)
+    return RedirectResponse(after_login(request, user), 303)
 
 
 @router.post("/login/admin", dependencies=[Depends(verify_csrf)])
@@ -156,7 +157,7 @@ def oauth_callback(kind: str, request: Request, code: str = "", state: str = "",
         emp = find_employee(db, login=login, employee_id_number=str(info.get("employee_id_number") or ""), name=name)
         user = _employee_user(db, s, login, name, emp)
     login_user(request, user)
-    return RedirectResponse(home_for(user), 303)
+    return RedirectResponse(after_login(request, user), 303)
 
 
 # ---------- Demo (faqat HEMIS_MODE=mock) ----------
@@ -191,7 +192,7 @@ def demo_login(role: str, request: Request, db: Session = Depends(get_db)):
     else:
         raise HTTPException(404)
     login_user(request, user)
-    return RedirectResponse(home_for(user), 303)
+    return RedirectResponse(after_login(request, user), 303)
 
 
 @router.post("/logout", dependencies=[Depends(verify_csrf)])

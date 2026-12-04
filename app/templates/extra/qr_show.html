@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row" style="justify-content:space-between">
+  <div><h1>{{ q.subject or 'QR-davomat' }}</h1><p class="sub">{{ groups|map(attribute='name')|join(', ') }} · {{ q.created_at.strftime('%d.%m.%Y %H:%M') }}</p></div>
+  {% if active %}<form method="post" action="/qr/{{ q.id }}/yopish"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost">Yopish</button></form>{% endif %}
+</div>
+<div class="qrwrap">
+  <div class="card qrbox">
+    {% if active %}<div id="qr" class="qr">{{ svg|safe }}</div><p class="muted" id="left"></p>{% else %}<p class="muted">Sessiya yopilgan.</p>{% endif %}
+  </div>
+  <div class="card">
+    <p style="font-size:40px;font-weight:700;margin:0"><span id="count">{{ rows|length }}</span> <span class="muted" style="font-size:18px;font-weight:400">/ {{ expected }} belgiladi</span></p>
+    <p class="muted">Xonadagi talabalar sonini solishtiring. Farq bo'lsa, ro'yxatdan ism aytib tekshiring.</p>
+    <ol id="names" class="names">{% for r in rows %}<li>{{ r.student.full_name }}</li>{% endfor %}</ol>
+    {% if not active and missing %}<h2>Belgilamaganlar ({{ missing|length }})</h2><ol class="names">{% for s in missing %}<li>{{ s.full_name }}</li>{% endfor %}</ol>{% endif %}
+  </div>
+</div>
+{% if active %}
+<script>{
+  const qr=document.getElementById('qr'),cnt=document.getElementById('count'),names=document.getElementById('names'),left=document.getElementById('left');
+  const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  async function tick(){try{const r=await fetch('/qr/{{ q.id }}/kod',{cache:'no-store'});const d=await r.json();
+    if(!d.active){location.reload();return;}qr.innerHTML=d.svg;cnt.textContent=d.count;
+    names.innerHTML=d.names.map(n=>'<li>'+esc(n)+'</li>').join('');left.textContent='Yopilishiga '+Math.floor(d.left/60)+' daq '+(d.left%60)+' s';}catch(e){}}
+  tick();setInterval(tick,{{ [settings.qr_rotate_seconds * 1000 // 3, 3000]|max }});
+}</script>
+{% endif %}
+{% endblock %}

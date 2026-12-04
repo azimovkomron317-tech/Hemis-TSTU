@@ -7,6 +7,8 @@
 {% if can_info %}<a class="btn ghost sm" href="/student/{{ student.id }}/anketa">{{ 'Anketani to\'ldirish' if can_edit_info else 'Anketa' }}</a>{% endif %}
 </div>
 
+{% for a in anns %}<div class="card ann"><b>📢 {{ a.title }}</b> <span class="muted" style="font-size:13px">{{ a.created_at.strftime('%d.%m.%Y') }}</span>{% if a.body %}<div class="msgbody" style="margin-top:4px">{{ a.body[:300] }}</div>{% endif %}</div>{% endfor %}
+{% if user.role in ('dean','admin') %}<form method="post" action="/student/{{ student.id }}/qurilma" style="margin:-8px 0 12px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm" title="QR-davomat uchun bog'langan telefonni ajratish">Telefonni ajratish (QR)</button></form>{% endif %}
 <div class="card">
   <div class="row" style="justify-content:space-between">
     <h2 style="margin:0">Qoldirilgan darslar</h2>

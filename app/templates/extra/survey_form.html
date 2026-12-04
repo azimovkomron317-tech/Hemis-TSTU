@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<a href="/sorovnoma" class="muted">← So'rovnoma</a>
+<h1>{{ emp.full_name }}</h1>
+<p class="sub">{{ s_.title }} · anonim. 1 = umuman qo'shilmayman, 5 = to'liq qo'shilaman.</p>
+{% if done %}<div class="alert info">Siz bu o'qituvchini baholagansiz.</div>{% else %}
+<div class="card"><form method="post" class="anketa"><input type="hidden" name="csrf" value="{{ csrf }}">
+  {% for k, label in QUESTIONS %}
+  <fieldset><legend>{{ loop.index }}. {{ label }}</legend>
+    <div class="likert">{% for v in range(1, 6) %}<label><input type="radio" name="{{ k }}" value="{{ v }}" required><span>{{ v }}</span></label>{% endfor %}</div></fieldset>
+  {% endfor %}
+  <div class="fgrid"><label class="wide">Izoh yoki taklif (ixtiyoriy)<textarea name="comment" rows="3"></textarea></label></div>
+  <p><button class="btn">Yuborish</button></p>
+</form></div>{% endif %}
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>E'lonlar</h1>
+{% if can_post %}
+<details class="card" {% if not items %}open{% endif %}><summary><b>Yangi e'lon</b></summary>
+  <form method="post" action="/elonlar" class="anketa" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="fgrid">
+      <label>Kimga<select name="target" id="tg" onchange="sw()">
+        {% if user.role != 'tutor' %}<option value="all">Barcha talabalar</option>
+        <option value="faculty">Fakultet</option><option value="level">Kurs</option>{% endif %}
+        <option value="group">Guruh</option></select></label>
+      <label id="tv-faculty" hidden>Fakultet<select data-v>{% for f in faculties %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}</select></label>
+      <label id="tv-level" hidden>Kurs<select data-v>{% for l in levels %}<option>{{ l }}</option>{% endfor %}</select></label>
+      <label id="tv-group" hidden>Guruh<select data-v>{% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}</select></label>
+      <input type="hidden" name="target_value" id="tv">
+      <label class="wide">Sarlavha<input name="title" required maxlength="250"></label>
+      <label class="wide">Matn<textarea name="body" rows="4"></textarea></label>
+    </div>
+    <p><button class="btn">E'lon qilish (sayt + Telegram)</button></p>
+  </form>
+</details>
+<script>{
+  const tg=document.getElementById('tg'),tv=document.getElementById('tv');
+  window.sw=()=>{for(const k of ['faculty','level','group']){const el=document.getElementById('tv-'+k);el.hidden=tg.value!==k;}
+    const cur=document.querySelector('#tv-'+tg.value+' select');tv.value=cur?cur.value:'';};
+  document.querySelectorAll('[data-v]').forEach(s=>s.addEventListener('change',sw));sw();
+}</script>
+{% endif %}
+{% for a in items %}
+<div class="card">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">{{ a.title }}</h2><span class="muted" style="font-size:13px">{{ a.created_at.strftime('%d.%m.%Y %H:%M') }}</span></div>
+  {% if a.body %}<p class="msgbody">{{ a.body }}</p>{% endif %}
+  <p class="muted" style="font-size:13px;margin-bottom:0">{{ a.author.full_name }} · {{ a.target_label }}{% if user.role != 'student' %} · Telegram: {{ a.sent_count }} ta{% endif %}</p>
+</div>
+{% else %}<div class="card muted">E'lonlar yo'q.</div>{% endfor %}
+{% endblock %}

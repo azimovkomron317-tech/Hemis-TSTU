@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>O'qituvchilarni baholash</h1>
+<p class="sub">So'rovnoma <b>anonim</b>: javobingiz ismingiz bilan bog'lanmaydi, natija faqat umumiy holda ko'rsatiladi.</p>
+{% for s in surveys %}
+<div class="card"><h2>{{ s.title }}</h2>
+  <table><tr><th>O'qituvchi</th><th></th></tr>
+  {% for t in teachers %}<tr><td>{{ t.full_name }}</td><td class="right">{% if (s.id, t.id) in done %}<span class="badge ok">Baholandi</span>{% else %}<a class="btn sm" href="/sorovnoma/{{ s.id }}/baho/{{ t.id }}">Baholash</a>{% endif %}</td></tr>
+  {% else %}<tr><td class="muted">O'qituvchilar topilmadi.</td></tr>{% endfor %}</table>
+</div>
+{% else %}<div class="card muted">Hozir ochiq so'rovnoma yo'q.</div>{% endfor %}
+{% endblock %}
