@@ -148,7 +148,7 @@ Dekanat va admin tizimga kirganda `/dean/panel` sahifasi ochiladi: to'q fonli, "
 * O'ng tomonda: ochiq arizalar, oxirgi e'lonlar; pastda yaqin imtihonlar va kontrakt qarzdorligi.
 * Fakultet dekani faqat o'z fakultetini ko'radi; admin fakultetni tanlay oladi.
 
-**Orqa fon rasmi:** `app/static/panel-bg.jpg` faylini qo'ysangiz (masalan, universitet binosi surati), u fon sifatida ishlatiladi. Fayl bo'lmasa, gradient fon chiqadi.
+**Orqa fon rasmi:** standart holatda chizilgan universitet binosi (`app/static/panel-bg.svg`) turadi. `app/static/panel-bg.jpg` faylini qo'ysangiz (masalan, universitet binosining haqiqiy surati), o'sha ishlatiladi.
 Fayllar: `app/routes/panel.py`, `app/templates/dean/panel.html`, `app/static/panel.css`.
 
 ## Onlayn arizalar va murojaatlar

@@ -1,20 +1,13 @@
 /* Dekanat paneli: to'q fon + "shisha" kartochkalar */
-:root{--ink:#efefef;--ink2:#a3a3a8;--line:rgba(255,255,255,.09);--glass:rgba(22,24,30,.58);--glass2:rgba(255,255,255,.05);
+:root{--ink:#efefef;--ink2:#a3a3a8;--line:rgba(255,255,255,.09);--glass:rgba(18,22,34,.42);--glass2:rgba(255,255,255,.05);
 --blue:#338ced;--violet:#9887ef;--good:#0aac23;--warn:#fbb315;--serious:#f18a59;--crit:#dc3c3d;--r:18px}
 *{box-sizing:border-box}
 body.pn{margin:0;min-height:100vh;color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0b0d12}
 a{color:inherit;text-decoration:none}
-.pn-bg{position:fixed;inset:0;z-index:-1;
-  background:
-    radial-gradient(1200px 600px at 15% -10%,rgba(51,140,237,.35),transparent 60%),
-    radial-gradient(900px 600px at 95% 10%,rgba(152,135,239,.28),transparent 60%),
-    radial-gradient(800px 500px at 50% 110%,rgba(0,168,136,.18),transparent 60%),
-    linear-gradient(180deg,#0f1420,#0b0d12)}
-.pn-bg::after{content:"";position:absolute;inset:0;opacity:.35;
-  background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
-  background-size:48px 48px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
-body.has-bg .pn-bg{background:linear-gradient(180deg,rgba(8,10,14,.55),rgba(8,10,14,.85)),url(/static/panel-bg.jpg) center/cover no-repeat}
-body.has-bg .pn-bg::after{display:none}
+.pn-bg{position:fixed;inset:0;z-index:-1;background:#0b0d12 url(/static/panel-bg.svg) center bottom/cover no-repeat}
+.pn-bg::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(8,10,16,.15) 0%,rgba(8,10,16,.25) 50%,rgba(8,10,16,.55) 100%)}
+body.has-bg .pn-bg{background-image:url(/static/panel-bg.jpg)}
 
 .glass{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);
   backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -103,6 +96,7 @@ body.has-bg .pn-bg::after{display:none}
 .hbars.violet .hb-f{background:linear-gradient(90deg,#6a4ce2,var(--violet))}
 .hb-v{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.hb-v small{color:var(--ink2);font-weight:400}
 
+.feed li,.people li{min-width:0}
 .feed,.people{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .feed a,.people a{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px}
 .feed a:hover,.people a:hover{background:var(--glass2)}
