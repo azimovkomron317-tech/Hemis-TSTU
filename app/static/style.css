@@ -3,7 +3,7 @@
    Shaffoflik foizi --glass-a o'zgaruvchisida: foydalanuvchi akkaunt menyusidan o'zgartiradi.
    O'z rasmingizni qo'yish: app/static/bg.jpg */
 :root{
-  --glass-a:.55;
+  --glass-a:.4;--blur:6px;
   --glass:rgba(14,20,26,var(--glass-a));
   --glass-hi:rgba(255,255,255,.07);
   --glass-hi2:rgba(255,255,255,.12);
@@ -23,11 +23,11 @@ a{color:var(--brand);text-decoration:none}a:hover{text-decoration:underline}
 /* ---------- Orqa fon ---------- */
 .bg{position:fixed;inset:0;z-index:-1;background:#26343a url(/static/bg-forest.svg) center/cover no-repeat}
 .bg.custom{background-image:url(/static/bg.jpg)}
-.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(6,10,14,.55),rgba(6,10,14,.28) 55%,rgba(6,10,14,.5))}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(6,10,14,.32),rgba(6,10,14,.1) 55%,rgba(6,10,14,.28))}
 
 /* ---------- Shisha ---------- */
 .glass,.card,.stat{background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);
-  backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);box-shadow:0 12px 32px rgba(0,0,0,.22)}
+  backdrop-filter:blur(var(--blur)) saturate(140%);-webkit-backdrop-filter:blur(var(--blur)) saturate(140%);box-shadow:0 12px 32px rgba(0,0,0,.22)}
 
 /* ---------- Yon menyu ---------- */
 .side{position:fixed;top:12px;left:12px;bottom:12px;width:var(--side-w);z-index:20;display:flex;flex-direction:column;padding:12px;gap:10px;
@@ -102,7 +102,9 @@ footer{max-width:1320px;width:100%;margin:10px auto 0;padding:14px 20px 24px;col
 .side-open,.side-scrim{display:none}
 
 main>h1,main>.row h1,.pn-head h1,.login h1,main>.sub,.pn-head p,main>.row .sub,.login .sub,footer{text-shadow:0 1px 3px rgba(0,0,0,.9),0 1px 16px rgba(0,0,0,.8)}
-main>.sub,.pn-head p,main>.row .sub,.login .sub,footer{color:#dfe6ea}
+main>.sub,.pn-head p,main>.row .sub,.login .sub,footer{color:#e8eef1}
+main>.sub,.pn-head p,main>.row .sub,.login .sub{display:inline-block;background:rgba(6,10,14,.5);padding:3px 10px;border-radius:9px;backdrop-filter:blur(6px)}
+main>h1+.sub,main>.row .sub{margin-top:4px}
 h1{font-size:30px;line-height:1.15;letter-spacing:-.015em;margin:0 0 4px;font-weight:700}
 h2{font-size:16px;margin:0 0 12px;font-weight:600}
 .sub{color:var(--muted);margin:0 0 18px}
