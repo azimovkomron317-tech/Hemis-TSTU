@@ -96,7 +96,10 @@ def _do_sync(db: Session, src: HemisSource) -> dict:
         db.merge(Student(
             id=s.id, student_id_number=s.student_id_number, full_name=s.full_name, group_id=s.group_id,
             faculty_id=s.faculty_id, level=s.level, specialty=s.specialty, status=s.status, phone=s.phone,
-            avg_gpa=s.avg_gpa,
+            avg_gpa=s.avg_gpa, birth_date=s.birth_date, gender=s.gender, citizenship=s.citizenship,
+            province=s.province, district=s.district, address=s.address, accommodation=s.accommodation,
+            social_category=s.social_category, email=s.email, education_form=s.education_form,
+            payment_form=s.payment_form,
         ))
     for e in employees:
         db.merge(Employee(

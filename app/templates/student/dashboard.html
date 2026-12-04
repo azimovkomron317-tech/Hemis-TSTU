@@ -2,7 +2,10 @@
 {% block content %}
 {% set h = hours.counted %}
 <h1>{{ student.full_name }}</h1>
+<div class="row" style="justify-content:space-between;align-items:flex-start">
 <p class="sub">{{ student.group.name if student.group else '' }} · {{ student.faculty.name if student.faculty else '' }} · {{ student.level }} · ID {{ student.student_id_number }}</p>
+{% if can_info %}<a class="btn ghost sm" href="/student/{{ student.id }}/anketa">{{ 'Anketani to\'ldirish' if can_edit_info else 'Anketa' }}</a>{% endif %}
+</div>
 
 <div class="card">
   <div class="row" style="justify-content:space-between">

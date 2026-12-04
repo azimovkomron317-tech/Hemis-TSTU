@@ -12,6 +12,7 @@ HEMIS'dan avtomatik olib keladi va har kimga **faqat o'ziga tegishli qismini** k
 |---|---|
 | **Talaba** | O'z qoldirgan soatlari (sababli/sababsiz, fanlar bo'yicha), chegaragacha qancha qolgani, baholar, qarzdorliklar, haftalik dars jadvali |
 | **Kurator (tyutor)** | Faqat o'ziga biriktirilgan guruhlar (va dars beradigan guruhlari), haftalik hisobot Telegram'da |
+| **Kurator: anketa** | O'z guruhidagi talabalarning to'liq anketasini to'ldiradi va tahrirlaydi: yashash joyi (TTJ/ijara/o'z uyi, manzil, uy egasi), oilaviy kelib chiqishi (to'liq oila, chala yetim, yetim...), ota-ona ma'lumotlari, ijtimoiy holat (nogironlik, kam ta'minlangan, yoshlar/ayollar daftari), aloqa, sog'lig'i, qiziqishlari. Har o'zgarish tarixga yoziladi |
 | **O'qituvchi** | Faqat o'zi dars beradigan guruhlar, ulardagi talabalarning davomati, o'z dars jadvali |
 | **Dekanat** | Barcha (yoki faqat o'z fakulteti) talabalar, 74+ / 64–74 / 50–64 soat ro'yxatlari, filtr, qidiruv, Excel (CSV) eksport, grafiklar, reyting |
 | **Admin** | Foydalanuvchi rollari, kuratorlarni biriktirish, sinxronlash tarixi, qo'lda yangilash |
@@ -136,6 +137,14 @@ tests/               Testlar (pytest)
 docs/HEMIS_API.md    HEMIS API bo'yicha eslatmalar
 ```
 
+## Talaba anketasi
+
+* HEMIS'dagi shaxsiy ma'lumotlar (tug'ilgan sana, manzil, turar joy, ijtimoiy toifa...) avtomatik ko'rsatiladi, ular faqat o'qiladi.
+* Kurator to'ldiradigan qo'shimcha maydonlar portal bazasida saqlanadi (**HEMIS'ga yozilmaydi**).
+* Kim ko'radi va tahrirlaydi: kurator faqat o'z guruhini, dekanat o'z fakultetini, admin hammasini. Talaba o'z anketasini faqat ko'radi. Oddiy o'qituvchi ko'rmaydi.
+* *Anketalar* sahifasida filtr (TTJ, ijara, yetim, nogironlik, to'ldirilmaganlar...) va Excel (CSV) eksport bor.
+* Yangi maydon qo'shish: `app/anketa.py` dagi `FIELDS` ro'yxatiga bitta qator qo'shing. Baza o'zgartirish shart emas.
+
 ## Xavfsizlik
 
 * HEMIS'ga faqat o'qish so'rovlari yuboriladi. API token faqat serverda saqlanadi.
@@ -143,6 +152,9 @@ docs/HEMIS_API.md    HEMIS API bo'yicha eslatmalar
 * Har sahifada rol va doira tekshiriladi (talaba boshqa talabani, o'qituvchi begona guruhni ko'ra olmaydi). Bu `tests/test_access.py` da tekshirilgan.
 * Barcha formalarda CSRF himoyasi, sessiya cookie'si imzolangan (`SECRET_KEY`).
 * `.env` faylni hech qachon GitHub'ga yuklamang.
+* Anketada shaxsga doir ma'lumotlar bor. "Shaxsga doir ma'lumotlar to'g'risida"gi qonunga ko'ra O'zbekiston fuqarolarining
+  shaxsiy ma'lumotlari O'zbekiston hududidagi serverlarda saqlanishi kerak: saytni universitet serveriga yoki mahalliy
+  hostingga joylang va bazani muntazam zaxiralang.
 
 ## Keyingi qadamlar (taklif)
 

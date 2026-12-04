@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row" style="justify-content:space-between">
+  <div><h1>{{ student.full_name }} · anketa</h1>
+  <p class="sub">{{ student.group.name if student.group else '' }} · {{ student.faculty.name if student.faculty else '' }} · ID {{ student.student_id_number }}</p></div>
+  <a class="btn ghost sm" href="{{ '/me' if user.student_id == student.id else '/student/%d' % student.id }}">← Davomat sahifasi</a>
+</div>
+{% if saved is not none %}<div class="alert info">Saqlandi. O'zgargan maydonlar: {{ saved }}.</div>{% endif %}
+
+<div class="card">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">HEMIS ma'lumotlari</h2><span class="muted" style="font-size:13px">HEMIS'dan olinadi, bu yerda o'zgartirilmaydi</span></div>
+  <div class="kv">
+    <div><span>Tug'ilgan sana</span>{{ student.birth_date|d }}</div>
+    <div><span>Jinsi</span>{{ student.gender }}</div>
+    <div><span>Fuqaroligi</span>{{ student.citizenship }}</div>
+    <div><span>Viloyat, tuman</span>{{ student.province }}{% if student.district %}, {{ student.district }}{% endif %}</div>
+    <div><span>Doimiy manzil</span>{{ student.address }}</div>
+    <div><span>Turar joy</span>{{ student.accommodation }}</div>
+    <div><span>Ijtimoiy toifa</span>{{ student.social_category }}</div>
+    <div><span>Ta'lim shakli</span>{{ student.education_form }}</div>
+    <div><span>To'lov shakli</span>{{ student.payment_form }}</div>
+    <div><span>Telefon</span>{{ student.phone }}</div>
+    <div><span>Email</span>{{ student.email }}</div>
+    <div><span>Kurs</span>{{ student.level }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between">
+    <h2 style="margin:0">Kurator anketasi</h2>
+    <span class="badge {{ 'ok' if pct >= 100 else ('notice' if pct >= 50 else 'danger') }}">{{ pct }}% to'ldirilgan</span>
+  </div>
+  {% if info and info.updated_at %}<p class="muted" style="font-size:13px">Oxirgi o'zgarish: {{ info.updated_at.strftime('%d.%m.%Y %H:%M') }}{% if editor %}, {{ editor.full_name }}{% endif %}</p>{% endif %}
+  {% if can_edit %}
+  <form method="post" class="anketa">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% for sec in sections %}
+    <fieldset><legend>{{ sec }}</legend><div class="fgrid">
+      {% for f in fields if f.section == sec %}
+        {% set v = data.get(f.name) %}
+        {% if f.type == 'bool' %}
+          <label class="chk"><input type="checkbox" name="{{ f.name }}" value="1" {% if v %}checked{% endif %}> {{ f.label }}</label>
+        {% elif f.type == 'choice' %}
+          <label>{{ f.label }}<select name="{{ f.name }}"><option value="">-</option>
+            {% for c in f.choices %}<option {% if v == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+        {% elif f.type == 'textarea' %}
+          <label class="wide">{{ f.label }}<textarea name="{{ f.name }}" rows="2">{{ v or '' }}</textarea></label>
+        {% else %}
+          <label>{{ f.label }}<input name="{{ f.name }}" value="{{ v if v is not none else '' }}"
+            {% if f.type == 'int' %}inputmode="numeric" pattern="[0-9]*"{% elif f.type == 'phone' %}type="tel" placeholder="+998 __ ___ __ __"{% endif %}></label>
+        {% endif %}
+      {% endfor %}
+    </div></fieldset>
+    {% endfor %}
+    <button class="btn">Saqlash</button>
+  </form>
+  {% else %}
+    {% for sec in sections %}
+    <h3 class="sec">{{ sec }}</h3>
+    <div class="kv">{% for f in fields if f.section == sec %}<div><span>{{ f.label }}</span>{{ display(f, data.get(f.name)) or '-' }}</div>{% endfor %}</div>
+    {% endfor %}
+    {% if user.role == 'student' %}<p class="muted">Ma'lumot noto'g'ri bo'lsa, kuratoringizga ayting.</p>{% endif %}
+  {% endif %}
+</div>
+
+{% if can_edit and history %}
+<div class="card">
+  <h2>O'zgarishlar tarixi</h2>
+  <table><tr><th>Vaqt</th><th>Kim</th><th>Maydon</th><th>Eski</th><th>Yangi</th></tr>
+  {% for h in history %}<tr><td>{{ h.at.strftime('%d.%m.%Y %H:%M') }}</td><td>{{ h.user.full_name if h.user else '' }}</td>
+    <td>{{ labels.get(h.field, h.field) }}</td><td class="muted">{{ h.old }}</td><td>{{ h.new }}</td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

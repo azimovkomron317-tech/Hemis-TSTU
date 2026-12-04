@@ -238,6 +238,34 @@ def find_employee(db: Session, *, login: str = "", employee_id_number: str = "",
 
 
 
+# ---------- anketa ruxsatlari ----------
+
+def can_edit_info(db: Session, user: User, student: Student) -> bool:
+    """Anketani tahrirlash: admin, dekanat (o'z doirasi) va kurator (faqat o'z guruhlari)."""
+    if user.role in ("admin", "dean"):
+        return can_view_student(db, user, student)
+    if user.role == "tutor" and user.employee_id:
+        return student.group_id in tutor_group_ids(db, user.employee_id)
+    return False
+
+
+def can_view_info(db: Session, user: User, student: Student) -> bool:
+    """Anketani ko'rish: tahrirlay oladiganlar + talabaning o'zi. Oddiy o'qituvchi ko'rmaydi."""
+    return can_edit_info(db, user, student) or (user.role == "student" and user.student_id == student.id)
+
+
+def info_scope_students(db: Session, user: User) -> list[Student]:
+    """Anketalar ro'yxatida ko'rinadigan talabalar."""
+    q = select(Student).order_by(Student.full_name)
+    if user.role == "dean" and user.faculty_id:
+        q = q.where(Student.faculty_id == user.faculty_id)
+    elif user.role == "tutor":
+        q = q.where(Student.group_id.in_(tutor_group_ids(db, user.employee_id) if user.employee_id else [-1]))
+    elif user.role != "admin" and user.role != "dean":
+        return []
+    return list(db.scalars(q))
+
+
 # ---------- kontrakt ----------
 
 def contract_for(db: Session, student_id: int) -> Contract | None:

@@ -24,6 +24,12 @@ GROUPS = [(101, "KI-21-22", 1), (102, "KI-22-22", 1), (103, "DI-31-21", 1),
           (201, "EN-11-23", 2), (202, "EN-12-23", 2), (203, "EL-41-21", 2)]
 SUBJECTS = [(11, "Oliy matematika"), (12, "Dasturlash asoslari"), (13, "Fizika"), (14, "Xorijiy til"),
             (15, "Ma'lumotlar bazasi"), (16, "Elektrotexnika"), (17, "Falsafa"), (18, "Kompyuter tarmoqlari")]
+REGIONS = [("Toshkent shahri", ["Chilonzor", "Yunusobod", "Mirzo Ulug'bek", "Sergeli"]),
+           ("Samarqand viloyati", ["Samarqand sh.", "Urgut", "Kattaqo'rg'on"]),
+           ("Farg'ona viloyati", ["Farg'ona sh.", "Qo'qon", "Marg'ilon"]),
+           ("Qashqadaryo viloyati", ["Qarshi sh.", "Shahrisabz", "Kitob"]),
+           ("Xorazm viloyati", ["Urganch sh.", "Xiva", "Gurlan"])]
+STREETS = ["Navoiy", "Amir Temur", "Bobur", "Mustaqillik", "Bunyodkor", "Istiqlol", "Do'stlik"]
 # Kuratorlar: (xodim_id, ism, fakultet), har biriga guruhlar biriktiriladi
 TUTORS = [(601, "Abdurahmonova Saida Komilovna", 1, [101, 102]), (602, "Yo'ldoshev Anvar Shuhratovich", 1, [103]),
           (603, "Karimova Nilufar Baxromovna", 2, [201, 202, 203])]
@@ -70,6 +76,14 @@ class MockHemisSource:
                     level=f"{rnd.randint(1, 4)}-kurs", specialty="Kompyuter injiniringi" if fac == 1 else "Energetika",
                     status="O'qimoqda", phone=f"+99890{rnd.randint(1000000, 9999999)}",
                     avg_gpa=round(rnd.uniform(2.6, 4.9), 2),
+                    birth_date=date(rnd.randint(2003, 2007), rnd.randint(1, 12), rnd.randint(1, 28)),
+                    gender=rnd.choice(["Erkak", "Ayol"]), citizenship="O'zbekiston Respublikasi fuqarosi",
+                    province=(reg := rnd.choice(REGIONS))[0], district=rnd.choice(reg[1]),
+                    address=f"{rnd.choice(STREETS)} ko'chasi, {rnd.randint(1, 120)}-uy",
+                    accommodation=rnd.choice(["Talabalar turar joyida", "Ijarada", "O'z uyida", "Qarindoshlarinikida"]),
+                    social_category=rnd.choice(["Boshqa"] * 8 + ["Nogironligi bor", "Chin yetim"]),
+                    email=f"talaba{n}@example.uz", education_form="Kunduzgi",
+                    payment_form="Davlat granti" if rnd.random() < 0.3 else "To'lov-kontrakt",
                 ))
         return out
 

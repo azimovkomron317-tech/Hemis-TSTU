@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Talabalar anketalari</h1>
+<p class="sub">{{ rows|length }} ta talaba, {{ filled }} tasining anketasi to'liq. {% if user.role == 'tutor' %}Faqat kuratorlik guruhlaringiz.{% endif %}</p>
+<div class="card">
+  <form class="filters" method="get">
+    <label>Guruh<br><select name="group"><option value="">Hammasi</option>
+      {% for x in groups %}<option value="{{ x.id }}" {% if f.group == x.id %}selected{% endif %}>{{ x.name }}</option>{% endfor %}</select></label>
+    <label>Yashash joyi<br><select name="residence"><option value="">Hammasi</option>
+      {% for x in residences %}<option {% if f.residence == x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></label>
+    <label>Oilaviy kelib chiqishi<br><select name="family"><option value="">Hammasi</option>
+      {% for x in families %}<option {% if f.family == x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></label>
+    <label>Ijtimoiy holat<br><select name="flag"><option value="">Hammasi</option>
+      {% for k, v in flags %}<option value="{{ k }}" {% if f.flag == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Qidirish<br><input name="q" value="{{ f.q }}" placeholder="F.I.Sh. yoki ID"></label>
+    <label class="chk" style="align-self:center"><input type="checkbox" name="incomplete" value="1" {% if f.incomplete %}checked{% endif %}> Faqat to'ldirilmaganlar</label>
+    <button class="btn">Ko'rsatish</button>
+    <a class="btn ghost" href="/anketa/export.csv?group={{ f.group or '' }}&residence={{ f.residence|urlencode }}&family={{ f.family|urlencode }}&flag={{ f.flag }}&q={{ f.q|urlencode }}&incomplete={{ f.incomplete }}">Excel (CSV)</a>
+  </form>
+</div>
+<div class="card">
+  <table>
+    <tr><th>#</th><th>F.I.Sh.</th><th>Guruh</th><th>Yashash joyi</th><th class="hide-sm">Oila</th><th class="hide-sm">Belgilar</th><th class="num">To'ldirilgan</th></tr>
+    {% for s, d, pct in rows %}
+    <tr><td>{{ loop.index }}</td><td><a href="/student/{{ s.id }}/anketa">{{ s.full_name }}</a></td><td>{{ s.group.name if s.group else '' }}</td>
+      <td>{{ d.get('residence_type') or '-' }}</td><td class="hide-sm">{{ d.get('family_status') or '-' }}</td>
+      <td class="hide-sm">{% for k, v in flags if d.get(k) %}<span class="badge notice">{{ v }}</span> {% endfor %}</td>
+      <td class="num"><span class="badge {{ 'ok' if pct >= 100 else ('notice' if pct >= 50 else 'danger') }}">{{ pct }}%</span></td></tr>
+    {% else %}<tr><td colspan="7" class="muted">Talaba topilmadi.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

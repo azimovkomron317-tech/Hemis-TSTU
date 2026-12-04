@@ -148,6 +148,17 @@ class HemisApiSource:
                 status=_g(it, "studentStatus", "name", default=""),
                 phone=str(it.get("phone") or ""),
                 avg_gpa=_float(it.get("avg_gpa")) if it.get("avg_gpa") not in (None, "") else None,
+                birth_date=self._date(it.get("birth_date")),
+                gender=_g(it, "gender", "name", default=""),
+                citizenship=_g(it, "citizenship", "name", default=""),
+                province=_g(it, "province", "name", default=""),
+                district=_g(it, "district", "name", default=""),
+                address=str(it.get("address") or ""),
+                accommodation=_g(it, "accommodation", "name", default=""),
+                social_category=_g(it, "socialCategory", "name", default=""),
+                email=str(it.get("email") or ""),
+                education_form=_g(it, "educationForm", "name", default=""),
+                payment_form=_g(it, "paymentForm", "name", default=""),
             )
 
     def employees(self) -> Iterator[EmployeeRec]:

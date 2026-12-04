@@ -22,6 +22,17 @@ class StudentRec:
     status: str = ""
     phone: str = ""
     avg_gpa: float | None = None
+    birth_date: date | None = None
+    gender: str = ""
+    citizenship: str = ""
+    province: str = ""
+    district: str = ""
+    address: str = ""
+    accommodation: str = ""
+    social_category: str = ""
+    email: str = ""
+    education_form: str = ""
+    payment_form: str = ""
 
 
 @dataclass

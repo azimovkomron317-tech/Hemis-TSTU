@@ -6,7 +6,7 @@ Portalning o'z jadvallari: User, AlertLog, SyncLog.
 from datetime import date, datetime
 
 from sqlalchemy import (
-    Boolean, Date, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint, func,
+    JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint, func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -39,6 +39,18 @@ class Student(Base):
     status: Mapped[str] = mapped_column(String(100), default="")
     phone: Mapped[str] = mapped_column(String(50), default="")
     avg_gpa: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # HEMIS'dagi shaxsiy ma'lumotlar (faqat o'qiladi)
+    birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    gender: Mapped[str] = mapped_column(String(20), default="")
+    citizenship: Mapped[str] = mapped_column(String(100), default="")
+    province: Mapped[str] = mapped_column(String(100), default="")
+    district: Mapped[str] = mapped_column(String(100), default="")
+    address: Mapped[str] = mapped_column(String(500), default="")
+    accommodation: Mapped[str] = mapped_column(String(100), default="")
+    social_category: Mapped[str] = mapped_column(String(100), default="")
+    email: Mapped[str] = mapped_column(String(255), default="")
+    education_form: Mapped[str] = mapped_column(String(100), default="")
+    payment_form: Mapped[str] = mapped_column(String(100), default="")
     group: Mapped[Group | None] = relationship()
     faculty: Mapped[Faculty | None] = relationship()
 
@@ -169,6 +181,35 @@ class ReportLog(Base):
     week_key: Mapped[str] = mapped_column(String(20), unique=True)
     sent_to: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class StudentInfo(Base):
+    """Kurator to'ldiradigan talaba anketasi (portalda saqlanadi, HEMIS'ga yozilmaydi).
+
+    Maydonlar ro'yxati app/anketa.py da. JSON'da saqlanadi, shuning uchun yangi maydon
+    qo'shish uchun baza migratsiyasi kerak emas.
+    """
+
+    __tablename__ = "student_info"
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    student: Mapped[Student] = relationship()
+
+
+class StudentInfoChange(Base):
+    """Anketa o'zgarishlari tarixi."""
+
+    __tablename__ = "student_info_changes"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    field: Mapped[str] = mapped_column(String(50))
+    old: Mapped[str] = mapped_column(Text, default="")
+    new: Mapped[str] = mapped_column(Text, default="")
+    at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    user: Mapped["User | None"] = relationship()
 
 
 ROLES = ("student", "tutor", "teacher", "dean", "admin")

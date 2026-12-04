@@ -43,3 +43,13 @@ footer{max-width:1200px;margin:30px auto;padding:0 20px;color:var(--muted);font-
 .hrow{display:grid;grid-template-columns:minmax(0,200px) 1fr 50px;gap:12px;align-items:center;margin:8px 0}
 .hrow .hl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hrow .hv{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.col .k{font-size:9px}.col .v{display:none}.hrow{grid-template-columns:110px 1fr 40px}}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px 18px;margin-top:12px}
+.kv>div{display:flex;flex-direction:column;font-size:15px}.kv span{font-size:12px;color:var(--muted)}
+h3.sec{font-size:15px;margin:18px 0 0;color:var(--muted)}
+.anketa fieldset{border:1px solid var(--line);border-radius:10px;margin:14px 0;padding:12px 14px}
+.anketa legend{font-weight:600;padding:0 6px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.fgrid label{display:flex;flex-direction:column;gap:4px}.fgrid label.wide{grid-column:1/-1}
+.fgrid input,.fgrid select,.fgrid textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100%}
+label.chk{flex-direction:row !important;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+label.chk input{width:18px;height:18px}

@@ -54,6 +54,7 @@ def _student_page(request: Request, db: Session, user: User, student: Student, o
         grades=by_subject, debts=sv.debts_for(db, s, student.id), week=week, week_start=start, week_end=end,
         schedule=sv.schedule_for_group(db, student.group_id, start, end) if student.group_id else [],
         contract=sv.contract_for(db, student.id),
+        can_info=sv.can_view_info(db, user, student), can_edit_info=sv.can_edit_info(db, user, student),
         parents=db.scalars(select(ParentContact).where(ParentContact.student_id == student.id)).all(),
         parent_link=request.session.pop("parent_link", None) if request.session.get("parent_link_sid") == student.id else None,
         last_sync=_last_sync(db),

@@ -12,6 +12,7 @@
   {% if user %}
     {% if user.role == 'student' %}<a href="/me">Mening sahifam</a>{% endif %}
     {% if user.role in ('teacher','tutor') %}<a href="/teacher">Guruhlarim</a>{% endif %}
+    {% if user.role in ('tutor','dean','admin') %}<a href="/anketa">Anketalar</a>{% endif %}
     {% if user.role in ('dean','admin') %}<a href="/dean">Dekanat</a><a href="/dean/stats">Grafiklar</a><a href="/dean/rating">Reyting</a>{% endif %}
     {% if user.role == 'admin' %}<a href="/admin">Boshqaruv</a>{% endif %}
   {% endif %}
