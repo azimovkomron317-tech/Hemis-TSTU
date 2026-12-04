@@ -16,9 +16,12 @@ services:
       DATABASE_URL: postgresql+psycopg://portal:${POSTGRES_PASSWORD:-portal}@db:5432/portal
     ports:
       - "8000:8000"
+    volumes:
+      - appdata:/app/data   # ariza fayllari
     depends_on:
       - db
     restart: unless-stopped
 
 volumes:
   pgdata:
+  appdata:

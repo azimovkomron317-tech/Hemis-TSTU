@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<a href="/arizalar" class="muted">← Arizalar</a>
+<h1>Yangi ariza</h1>
+{% if not t %}
+<div class="card"><div class="tiles">
+  {% for x in types %}<a class="tile" href="/arizalar/yangi?type={{ x.code }}"><b>{{ x.title }}</b><span>{{ x.hint }}</span></a>{% endfor %}
+</div></div>
+{% else %}
+<p class="sub">{{ t.title }} · {{ t.hint }}</p>
+<div class="card">
+  <form method="post" enctype="multipart/form-data" class="anketa">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="type" value="{{ t.code }}">
+    <p class="muted">Ariza egasi: <b>{{ student.full_name }}</b>, {{ student.group.name if student.group else '' }} guruh, {{ student.faculty.name if student.faculty else '' }}. Bu ma'lumotlar HEMIS'dan avtomatik qo'yiladi.</p>
+    <div class="fgrid">
+    {% for f in t.fields %}
+      {% if f.type == 'textarea' %}<label class="wide">{{ f.label }}<textarea name="{{ f.name }}" rows="5" {% if f.required %}required{% endif %}></textarea></label>
+      {% else %}<label>{{ f.label }}<input name="{{ f.name }}" type="{{ 'date' if f.type == 'date' else 'text' }}" {% if f.required %}required{% endif %}></label>{% endif %}
+    {% endfor %}
+      <label class="wide">{{ 'Tasdiqlovchi hujjat (majburiy)' if t.needs_file else 'Ilova (ixtiyoriy)' }}: PDF, JPG, PNG yoki Word, {{ settings.upload_max_mb }} MB gacha
+        <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" {% if t.needs_file %}required{% endif %}></label>
+    </div>
+    <p><button class="btn">Arizani yuborish</button></p>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

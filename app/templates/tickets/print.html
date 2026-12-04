@@ -1,0 +1,15 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><title>Ariza #{{ t.id }}</title>
+<style>body{font:16px/1.6 "Times New Roman",serif;max-width:720px;margin:40px auto;padding:0 24px;color:#000}
+.to{margin-left:50%;margin-bottom:40px}h1{text-align:center;font-size:20px;letter-spacing:.1em;margin:30px 0}
+.body{text-indent:2em;white-space:pre-wrap;text-align:justify}.sign{display:flex;justify-content:space-between;margin-top:60px}
+.meta{margin-top:40px;font-size:12px;color:#555;border-top:1px solid #ccc;padding-top:8px}
+@media print{.noprint{display:none}}</style></head><body>
+<p class="noprint"><button onclick="window.print()">Chop etish</button></p>
+<div class="to">{{ settings.university_name }}<br>{{ t.student.faculty.name if t.student.faculty else '' }} dekaniga<br>
+{{ t.student.group.name if t.student.group else '' }} guruh talabasi<br><b>{{ t.student.full_name }}</b> dan<br>
+Talaba ID: {{ t.student.student_id_number }}</div>
+<h1>ARIZA</h1>
+<div class="body">{{ t.body }}</div>
+<div class="sign"><span>{{ t.created_at.strftime('%d.%m.%Y') }}</span><span>Imzo: ______________</span></div>
+<div class="meta">Ariza #{{ t.id }} portal orqali {{ t.created_at.strftime('%d.%m.%Y %H:%M') }} da yuborilgan. Holati: {{ STATUS[t.status][0] }}{% if t.resolution %}. Qaror: {{ t.resolution }}{% endif %}.</div>
+</body></html>

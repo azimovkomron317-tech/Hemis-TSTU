@@ -11,8 +11,8 @@ from datetime import date, timedelta
 from typing import Iterator
 
 from app.hemis.base import (
-    AttendanceRec, ContractRec, EmployeeRec, GradeRec, HemisError, ScheduleRec, StudentProfile, StudentRec,
-    TutorGroupRec,
+    AttendanceRec, ContractRec, EmployeeRec, GradeRec, HemisError, RoomRec, ScheduleRec, StudentProfile,
+    StudentRec, TutorGroupRec,
 )
 
 FIRST = ["Aziz", "Bekzod", "Dilnoza", "Jasur", "Kamola", "Laylo", "Madina", "Nodir", "Otabek", "Sardor",
@@ -120,6 +120,12 @@ class MockHemisSource:
             paid = amount if rnd.random() < 0.55 else round(amount * rnd.choice([0, 0.25, 0.5, 0.75]))
             yield ContractRec(student_id=s.id, education_year=year, amount=amount, paid=paid,
                               debt=amount - paid, contract_number=f"K-{s.student_id_number[-4:]}/{year}")
+
+    def rooms(self) -> Iterator[RoomRec]:
+        for b in (1, 2, 3):
+            for n in range(100, 118):
+                kind = "Laboratoriya" if n % 5 == 0 else ("Ma'ruza zali" if n % 4 == 0 else "Amaliy xona")
+                yield RoomRec(name=f"{b}-{n}", building=f"{b}-bino", capacity=60 if kind == "Ma'ruza zali" else 30, type=kind)
 
     def _lessons(self, start: date, end: date):
         """Har guruh uchun ish kunlari bo'yicha darslar (kuniga 2 para)."""

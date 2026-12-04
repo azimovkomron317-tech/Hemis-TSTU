@@ -18,7 +18,7 @@ from app.config import Settings, get_settings
 from app.hemis import get_source
 from app.hemis.base import HemisSource
 from app.models import (
-    Attendance, Contract, Employee, Faculty, Grade, Group, ScheduleItem, Student, Subject, SyncLog, TutorGroup,
+    Attendance, Contract, Employee, Faculty, Grade, Group, Room, ScheduleItem, Student, Subject, SyncLog, TutorGroup,
 )
 
 log = logging.getLogger(__name__)
@@ -204,6 +204,17 @@ def _do_sync(db: Session, src: HemisSource) -> dict:
             db.add(Contract(student_id=c.student_id, education_year=c.education_year, amount=c.amount,
                             paid=c.paid, debt=c.debt, contract_number=c.contract_number))
     stats["contracts"] = len(contracts)
+
+    # 7) Xonalar (HEMIS auditoriyalar ro'yxati + dars jadvalida uchraganlar)
+    rooms = {r.name: r for r in src.rooms()}
+    for s in sched:
+        if s.auditorium and s.auditorium not in rooms:
+            from app.hemis.base import RoomRec
+
+            rooms[s.auditorium] = RoomRec(name=s.auditorium, building=s.auditorium.split("-")[0] + "-bino" if "-" in s.auditorium else "")
+    for r in rooms.values():
+        db.merge(Room(name=r.name, building=r.building, capacity=r.capacity, type=r.type))
+    stats["rooms"] = len(rooms)
     db.commit()
     log.info("Sinxronlash tugadi: %s", stats)
     return stats

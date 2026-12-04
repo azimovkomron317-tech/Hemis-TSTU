@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Xonalar bandligi</h1>
+<p class="sub">{{ weekday(day) }}, {{ day|d }} · dars jadvali asosida (HEMIS)</p>
+<div class="card">
+  <form class="filters" method="get">
+    <label>Kun<br><input type="date" name="kun" value="{{ day.isoformat() }}" onchange="this.form.submit()"></label>
+    <label>Bino<br><select name="bino" onchange="this.form.submit()"><option value="">Hammasi</option>
+      {% for b in buildings %}<option {% if f.bino == b %}selected{% endif %}>{{ b }}</option>{% endfor %}</select></label>
+    <label>Bo'sh xona qidirish: para<br><select name="para" onchange="this.form.submit()"><option value="">-</option>
+      {% for p, tm in pairs %}<option value="{{ p }}" {% if f.para == p %}selected{% endif %}>{{ p }}-para ({{ tm[0] }}–{{ tm[1] }})</option>{% endfor %}</select></label>
+    <a class="btn ghost sm" href="?kun={{ prev.isoformat() }}&bino={{ f.bino|urlencode }}&para={{ f.para }}">← Oldingi kun</a>
+    <a class="btn ghost sm" href="?kun={{ next.isoformat() }}&bino={{ f.bino|urlencode }}&para={{ f.para }}">Keyingi kun →</a>
+  </form>
+</div>
+{% if f.para %}
+<div class="card"><h2>{{ f.para }}-parada bo'sh xonalar: {{ free|length }} ta</h2>
+  <div class="row">{% for r in free %}<span class="badge ok" title="{{ r.type }}{% if r.capacity %}, {{ r.capacity }} o'rin{% endif %}">{{ r.name }}{% if r.capacity %} · {{ r.capacity }}{% endif %}</span>{% else %}<span class="muted">Bo'sh xona yo'q.</span>{% endfor %}</div>
+</div>
+{% endif %}
+<div class="card" style="overflow-x:auto">
+  {% if pairs %}
+  <table class="rooms">
+    <tr><th>Xona</th>{% for p, tm in pairs %}<th class="c">{{ p }}<br><span class="muted" style="font-weight:400;text-transform:none">{{ tm[0] }}</span></th>{% endfor %}</tr>
+    {% for r in rooms %}
+    <tr><td><b>{{ r.name }}</b><br><span class="muted" style="font-size:12px">{{ r.type }}{% if r.capacity %}, {{ r.capacity }} o'rin{% endif %}</span></td>
+      {% for p, tm in pairs %}{% set it = busy.get(r.name, {}).get(p) %}
+        {% if it %}<td class="busy" title="{{ it.subject.name if it.subject else '' }} · {{ it.employee_name }}">{{ gnames.get(it.group_id, '') }}<br><span>{{ (it.subject.name if it.subject else '')[:22] }}</span></td>
+        {% else %}<td class="free">bo'sh</td>{% endif %}
+      {% endfor %}</tr>
+    {% else %}<tr><td class="muted">Xonalar ro'yxati yo'q.</td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="muted">Dars jadvali hali yuklanmagan.</p>{% endif %}
+</div>
+{% endblock %}

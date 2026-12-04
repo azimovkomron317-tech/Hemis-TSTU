@@ -10,6 +10,7 @@ os.environ.update({
     "SECRET_KEY": "test",
     "ADMIN_PASSWORD": "adminpass",
     "TELEGRAM_BOT_TOKEN": "",
+    "UPLOAD_DIR": f"{_tmp}/uploads",
 })
 
 import pytest  # noqa: E402

@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     # Bo'sh qoldirilsa, o'sha ma'lumot olinmaydi.
     hemis_tutor_endpoint: str = "/rest/v1/data/employee-list?type=tutor"
     hemis_contract_endpoint: str = "/rest/v1/data/contract-list"
+    hemis_auditorium_endpoint: str = "/rest/v1/data/auditorium-list"
+    # Arizaga ilova qilinadigan fayl hajmi (MB) va saqlash joyi
+    upload_max_mb: int = 5
+    upload_dir: str = "./data/uploads"
 
     # HEMIS oAuth (Tizim -> oAuth klientlar). Bo'sh bo'lsa, oAuth tugmasi ko'rinmaydi.
     hemis_oauth_client_id: str = ""

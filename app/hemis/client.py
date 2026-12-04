@@ -26,8 +26,8 @@ import httpx
 
 from app.config import Settings
 from app.hemis.base import (
-    AttendanceRec, ContractRec, EmployeeRec, GradeRec, HemisError, ScheduleRec, StudentProfile, StudentRec,
-    TutorGroupRec,
+    AttendanceRec, ContractRec, EmployeeRec, GradeRec, HemisError, RoomRec, ScheduleRec, StudentProfile,
+    StudentRec, TutorGroupRec,
 )
 
 log = logging.getLogger(__name__)
@@ -276,6 +276,15 @@ class HemisApiSource:
                 amount=amount, paid=paid, debt=_float(debt) if debt is not None else max(amount - paid, 0),
                 contract_number=str(it.get("number") or it.get("contract_number") or ""),
             )
+
+    def rooms(self) -> Iterator[RoomRec]:
+        for it in self._optional(self.s.hemis_auditorium_endpoint):
+            name = it.get("name") or it.get("code")
+            if not name:
+                continue
+            yield RoomRec(name=str(name), building=_g(it, "building", "name", default="") or "",
+                          capacity=_int(it.get("volume") or it.get("capacity")),
+                          type=_g(it, "auditoriumType", "name", default="") or "")
 
     # ---------- talaba kirishi ----------
     def student_login(self, login: str, password: str) -> StudentProfile:

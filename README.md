@@ -137,6 +137,26 @@ tests/               Testlar (pytest)
 docs/HEMIS_API.md    HEMIS API bo'yicha eslatmalar
 ```
 
+## Onlayn arizalar va murojaatlar
+
+Talaba dekanatga kelmasdan *Arizalar* sahifasidan:
+
+* **Ariza** yozadi: tayyor shablonlar (ma'lumotnoma, darsni sababli deb hisoblash, tushuntirish xati, akademik ta'til,
+  qayta topshirish, TTJdan joy, ko'chirish, boshqa). Talaba F.I.Sh., guruh va fakultet HEMIS'dan avtomatik qo'yiladi.
+  Hujjat (PDF/JPG/PNG/Word, 5 MB gacha) ilova qilinadi. Ariza rasmiy ko'rinishda chop etiladi.
+* **Murojaat** yozadi: dekanat, kuratorga yoki texnik yordamga savol, taklif, shikoyat.
+* Javob va holat (yangi, ko'rib chiqilmoqda, tasdiqlandi, rad etildi) saytda ko'rinadi va Telegram'ga keladi.
+
+Kim ko'rib chiqadi: arizalar va dekanatga murojaatlar - dekanat (o'z fakulteti), kuratorga murojaatlar - kurator
+(o'z guruhi), texnik yordam - admin. Yangi ariza haqida ular Telegram'da xabar oladi.
+Yangi ariza turi qo'shish: `app/arizalar.py` dagi `TYPES` ro'yxati. Fayllar `UPLOAD_DIR` papkasida saqlanadi (zaxiralang).
+
+## Xonalar bandligi
+
+*Xonalar* sahifasi (hamma uchun): tanlangan kun bo'yicha har bir auditoriya qaysi parada band (guruh, fan) yoki bo'sh.
+Para tanlansa, shu paradagi bo'sh xonalar ro'yxati chiqadi. Ma'lumot HEMIS dars jadvali va auditoriyalar ro'yxatidan
+(`HEMIS_AUDITORIUM_ENDPOINT`) olinadi.
+
 ## Talaba anketasi
 
 * HEMIS'dagi shaxsiy ma'lumotlar (tug'ilgan sana, manzil, turar joy, ijtimoiy toifa...) avtomatik ko'rsatiladi, ular faqat o'qiladi.
@@ -160,5 +180,4 @@ docs/HEMIS_API.md    HEMIS API bo'yicha eslatmalar
 
 * Haqiqiy API kaliti olingach, `docs/HEMIS_API.md` dagi maydon nomlarini universitet HEMIS versiyasi bilan solishtirish
   (ayniqsa kuratorlar va kontrakt endpointlari: `HEMIS_TUTOR_ENDPOINT`, `HEMIS_CONTRACT_ENDPOINT`).
-* Tushuntirish xati / sababli qilish arizasi (ma'lumotnoma yuklash va dekanat tasdig'i).
 * Telefonga o'rnatiladigan ko'rinish (PWA).

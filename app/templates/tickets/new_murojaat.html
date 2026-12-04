@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<a href="/arizalar" class="muted">← Arizalar</a>
+<h1>Murojaat yozish</h1>
+<p class="sub">Savolingiz, taklif yoki shikoyatingizni yozing. Javob shu sahifada va Telegram'da keladi.</p>
+<div class="card">
+  <form method="post" enctype="multipart/form-data" class="anketa">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="fgrid">
+      <label>Kimga<select name="recipient">{% for k, v in RECIPIENTS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+      <label>Mavzu<input name="subject" required maxlength="250"></label>
+      <label class="wide">Matn<textarea name="text" rows="6" required></textarea></label>
+      <label class="wide">Ilova (ixtiyoriy): PDF, JPG, PNG yoki Word, {{ settings.upload_max_mb }} MB gacha<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"></label>
+    </div>
+    <p><button class="btn">Yuborish</button></p>
+  </form>
+</div>
+{% endblock %}

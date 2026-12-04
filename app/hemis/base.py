@@ -112,6 +112,14 @@ class ContractRec:
 
 
 @dataclass
+class RoomRec:
+    name: str
+    building: str = ""
+    capacity: int | None = None
+    type: str = ""
+
+
+@dataclass
 class StudentProfile:
     """Talaba login qilganda HEMIS qaytargan profil."""
 
@@ -136,4 +144,5 @@ class HemisSource(Protocol):
     def schedule(self, date_from: date, date_to: date) -> Iterator[ScheduleRec]: ...
     def tutor_groups(self) -> Iterator[TutorGroupRec]: ...
     def contracts(self) -> Iterator[ContractRec]: ...
+    def rooms(self) -> Iterator[RoomRec]: ...
     def student_login(self, login: str, password: str) -> StudentProfile: ...

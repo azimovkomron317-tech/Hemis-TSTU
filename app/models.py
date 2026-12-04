@@ -212,6 +212,57 @@ class StudentInfoChange(Base):
     user: Mapped["User | None"] = relationship()
 
 
+class Ticket(Base):
+    """Ariza yoki murojaat.
+
+    kind: ariza | murojaat
+    recipient: dekanat | kurator | texnik
+    status: new | in_review | approved | rejected | answered | closed
+    """
+
+    __tablename__ = "tickets"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    kind: Mapped[str] = mapped_column(String(20), index=True)
+    type: Mapped[str] = mapped_column(String(50), default="")
+    recipient: Mapped[str] = mapped_column(String(20), default="dekanat", index=True)
+    subject: Mapped[str] = mapped_column(String(255), default="")
+    fields: Mapped[dict] = mapped_column(JSON, default=dict)
+    body: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="new", index=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    handled_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    resolution: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    student: Mapped[Student] = relationship()
+    handler: Mapped["User | None"] = relationship(foreign_keys=[handled_by])
+    messages: Mapped[list["TicketMessage"]] = relationship(order_by="TicketMessage.id", back_populates="ticket")
+
+
+class TicketMessage(Base):
+    __tablename__ = "ticket_messages"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    ticket_id: Mapped[int] = mapped_column(ForeignKey("tickets.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    text: Mapped[str] = mapped_column(Text, default="")
+    file_name: Mapped[str] = mapped_column(String(255), default="")
+    file_path: Mapped[str] = mapped_column(String(255), default="")
+    at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    ticket: Mapped[Ticket] = relationship(back_populates="messages")
+    user: Mapped["User"] = relationship()
+
+
+class Room(Base):
+    """Auditoriya (HEMIS auditorium-list yoki dars jadvalidan)."""
+
+    __tablename__ = "rooms"
+    name: Mapped[str] = mapped_column(String(100), primary_key=True)
+    building: Mapped[str] = mapped_column(String(100), default="")
+    capacity: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    type: Mapped[str] = mapped_column(String(100), default="")
+
+
 ROLES = ("student", "tutor", "teacher", "dean", "admin")
 
 

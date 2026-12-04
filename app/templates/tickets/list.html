@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+{% if user.role == 'student' %}
+<h1>Arizalar va murojaatlar</h1>
+<p class="sub">Dekanatga kelmasdan ariza yozing yoki savol bering. Javob shu yerda va Telegram'da keladi.</p>
+<div class="card">
+  <h2>Yangi ariza</h2>
+  <div class="tiles">
+    {% for t in types %}<a class="tile" href="/arizalar/yangi?type={{ t.code }}"><b>{{ t.title }}</b><span>{{ t.hint }}</span></a>{% endfor %}
+  </div>
+  <p style="margin:14px 0 0"><a class="btn ghost" href="/murojaat/yangi">Murojaat yozish (dekanat, kurator, texnik yordam)</a></p>
+</div>
+{% else %}
+<h1>Kelgan arizalar va murojaatlar</h1>
+<p class="sub">{{ open_count }} ta javob kutmoqda.</p>
+{% endif %}
+<div class="card">
+  <form class="filters" method="get">
+    <label>Holat<br><select name="status" onchange="this.form.submit()">
+      <option value="open" {% if f.status == 'open' %}selected{% endif %}>Ochiq</option>
+      <option value="all" {% if f.status == 'all' %}selected{% endif %}>Hammasi</option>
+      {% for k, v in STATUS.items() %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ v[0] }}</option>{% endfor %}</select></label>
+    <label>Turi<br><select name="kind" onchange="this.form.submit()"><option value="">Hammasi</option>
+      <option value="ariza" {% if f.kind == 'ariza' %}selected{% endif %}>Ariza</option>
+      <option value="murojaat" {% if f.kind == 'murojaat' %}selected{% endif %}>Murojaat</option></select></label>
+  </form>
+  <table style="margin-top:10px">
+    <tr><th>#</th><th>Mavzu</th>{% if user.role != 'student' %}<th>Talaba</th>{% endif %}<th class="hide-sm">Kimga</th><th>Sana</th><th>Holat</th></tr>
+    {% for t in tickets %}
+    <tr><td>{{ t.id }}</td><td><a href="/arizalar/{{ t.id }}">{{ t.subject }}</a> <span class="muted" style="font-size:12px">{{ 'ariza' if t.kind == 'ariza' else 'murojaat' }}</span></td>
+      {% if user.role != 'student' %}<td>{{ t.student.full_name }} <span class="muted">{{ t.student.group.name if t.student.group else '' }}</span></td>{% endif %}
+      <td class="hide-sm">{{ RECIPIENTS[t.recipient] }}</td><td>{{ t.created_at.strftime('%d.%m.%Y') }}</td>
+      <td><span class="badge {{ STATUS[t.status][1] }}">{{ STATUS[t.status][0] }}</span></td></tr>
+    {% else %}<tr><td colspan="6" class="muted">Hozircha yo'q.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

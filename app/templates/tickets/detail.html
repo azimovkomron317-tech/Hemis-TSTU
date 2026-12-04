@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<a href="/arizalar" class="muted">← Arizalar</a>
+<div class="row" style="justify-content:space-between;align-items:flex-start">
+  <div><h1>#{{ t.id }} · {{ t.subject }}</h1>
+  <p class="sub">{{ 'Ariza' if t.kind == 'ariza' else 'Murojaat' }} · {{ RECIPIENTS[t.recipient] }} · {{ t.created_at.strftime('%d.%m.%Y %H:%M') }}</p></div>
+  <div class="row"><span class="badge {{ STATUS[t.status][1] }}">{{ STATUS[t.status][0] }}</span>
+    {% if t.kind == 'ariza' %}<a class="btn ghost sm" href="/arizalar/{{ t.id }}/chop" target="_blank">Chop etish</a>{% endif %}</div>
+</div>
+<div class="card">
+  <p class="muted" style="margin-top:0">{% if user.role != 'student' %}<a href="/student/{{ t.student.id }}">{{ t.student.full_name }}</a>{% else %}{{ t.student.full_name }}{% endif %} · {{ t.student.group.name if t.student.group else '' }} · {{ t.student.faculty.name if t.student.faculty else '' }}</p>
+  <div class="msgbody">{{ t.body }}</div>
+  {% if t.resolution %}<div class="alert {{ 'err' if t.status == 'rejected' else 'info' }}" style="margin:14px 0 0"><b>Qaror:</b> {{ t.resolution }}{% if t.handler %} <span class="muted">({{ t.handler.full_name }})</span>{% endif %}</div>{% endif %}
+</div>
+<div class="card">
+  <h2>Yozishma</h2>
+  {% for m in t.messages %}
+  <div class="msg {{ 'mine' if m.user_id == user.id else '' }}">
+    <div class="muted" style="font-size:12px">{{ m.user.full_name }} · {{ m.at.strftime('%d.%m.%Y %H:%M') }}</div>
+    {% if m.text %}<div class="msgbody">{{ m.text }}</div>{% endif %}
+    {% if m.file_path %}<a href="/fayl/{{ m.id }}">📎 {{ m.file_name }}</a>{% endif %}
+  </div>
+  {% else %}<p class="muted">Hali xabar yo'q.</p>{% endfor %}
+  <form method="post" action="/arizalar/{{ t.id }}/javob" enctype="multipart/form-data" class="anketa" style="margin-top:12px">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="fgrid"><label class="wide">Xabar<textarea name="text" rows="3"></textarea></label>
+    <label class="wide">Fayl (ixtiyoriy)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"></label></div>
+    <p><button class="btn sm">Yuborish</button></p>
+  </form>
+</div>
+{% if can_handle %}
+<div class="card">
+  <h2>Qaror</h2>
+  <form method="post" action="/arizalar/{{ t.id }}/holat" class="anketa">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="fgrid">
+      <label>Holat<select name="status">{% for k, v in STATUS.items() %}<option value="{{ k }}" {% if t.status == k %}selected{% endif %}>{{ v[0] }}</option>{% endfor %}</select></label>
+      <label class="wide">Izoh (talabaga ko'rinadi)<textarea name="resolution" rows="2">{{ t.resolution }}</textarea></label>
+    </div>
+    <p><button class="btn sm">Saqlash va talabaga xabar berish</button></p>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

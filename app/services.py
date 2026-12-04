@@ -349,3 +349,74 @@ def week_absence_by_student(db: Session, settings: Settings, start: date, end: d
     if faculty_id:
         q = q.where(Student.faculty_id == faculty_id)
     return [(s, float(x)) for s, x in db.execute(q.group_by(Student.id).having(h > 0).order_by(h.desc()).limit(limit))]
+
+
+# ---------- arizalar va murojaatlar ----------
+
+def ticket_scope(db: Session, user: User):
+    """Foydalanuvchi ko'ra oladigan arizalar uchun so'rov."""
+    from app.models import Ticket
+
+    q = select(Ticket)
+    if user.role == "student":
+        return q.where(Ticket.student_id == (user.student_id or -1))
+    if user.role == "admin":
+        return q
+    if user.role == "dean":
+        q = q.where(Ticket.recipient == "dekanat")
+        if user.faculty_id:
+            q = q.join(Student, Student.id == Ticket.student_id).where(Student.faculty_id == user.faculty_id)
+        return q
+    if user.role == "tutor" and user.employee_id:
+        return (q.join(Student, Student.id == Ticket.student_id)
+                .where(Ticket.recipient == "kurator", Student.group_id.in_(tutor_group_ids(db, user.employee_id) or [-1])))
+    return q.where(Ticket.id == -1)
+
+
+def can_view_ticket(db: Session, user: User, ticket) -> bool:
+    from app.models import Ticket
+
+    return db.scalar(ticket_scope(db, user).where(Ticket.id == ticket.id)) is not None
+
+
+def can_handle_ticket(db: Session, user: User, ticket) -> bool:
+    return user.role != "student" and can_view_ticket(db, user, ticket)
+
+
+def ticket_handlers(db: Session, ticket) -> list[User]:
+    """Yangi ariza/murojaat haqida xabar olishi kerak bo'lgan xodimlar."""
+    st = ticket.student
+    users = db.scalars(select(User).where(User.is_active.is_(True), User.role.in_(["dean", "tutor", "admin"]))).all()
+    out = []
+    for u in users:
+        if ticket.recipient == "texnik" and u.role == "admin":
+            out.append(u)
+        elif ticket.recipient == "dekanat" and u.role == "dean" and (u.faculty_id is None or u.faculty_id == st.faculty_id):
+            out.append(u)
+        elif (ticket.recipient == "kurator" and u.role == "tutor" and u.employee_id
+              and st.group_id in tutor_group_ids(db, u.employee_id)):
+            out.append(u)
+    return out
+
+
+# ---------- xonalar ----------
+
+def room_grid(db: Session, day: date, building: str = ""):
+    """{xona: {para: ScheduleItem}} va paralar ro'yxati."""
+    from app.models import Room
+
+    rq = select(Room).order_by(Room.building, Room.name)
+    if building:
+        rq = rq.where(Room.building == building)
+    rooms = db.scalars(rq).all()
+    items = db.scalars(select(ScheduleItem).where(ScheduleItem.lesson_date == day)).all()
+    pairs: dict[str, tuple[str, str]] = {}
+    for p, a, b in db.execute(select(ScheduleItem.lesson_pair, ScheduleItem.start_time, ScheduleItem.end_time).distinct()):
+        if p:
+            pairs.setdefault(p, (a, b))
+    busy: dict[str, dict[str, ScheduleItem]] = {}
+    for it in items:
+        if it.auditorium:
+            busy.setdefault(it.auditorium, {})[it.lesson_pair] = it
+    pair_list = sorted(pairs.items(), key=lambda p: (len(p[0]), p[0]))
+    return rooms, pair_list, busy
