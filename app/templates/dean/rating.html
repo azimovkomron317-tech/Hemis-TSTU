@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Reyting</h1>
+<p class="sub">{{ 'Guruhlar' if by == 'group' else 'Fakultetlar' }} davomat (talaba boshiga o'rtacha qoldirilgan soat, kam bo'lsa yaxshi) va o'rtacha GPA bo'yicha.</p>
+<div class="card">
+  <form class="filters" method="get">
+    <label>Kesim<br><select name="by" onchange="this.form.submit()">
+      <option value="group" {% if by == 'group' %}selected{% endif %}>Guruhlar</option>
+      <option value="faculty" {% if by == 'faculty' %}selected{% endif %}>Fakultetlar</option></select></label>
+    {% if by == 'group' and not (user.role == 'dean' and user.faculty_id) %}
+    <label>Fakultet<br><select name="faculty" onchange="this.form.submit()"><option value="">Hammasi</option>
+      {% for x in faculties %}<option value="{{ x.id }}" {% if f.faculty == x.id %}selected{% endif %}>{{ x.name }}</option>{% endfor %}</select></label>
+    {% endif %}
+  </form>
+</div>
+<div class="two">
+  <div class="card">
+    <h2>Davomat bo'yicha</h2>
+    <table><tr><th>#</th><th>{{ 'Guruh' if by == 'group' else 'Fakultet' }}</th><th class="num">Talaba</th><th class="num">O'rt. soat</th><th class="num">{{ crit }}+</th></tr>
+    {% for r in rows %}<tr><td>{{ loop.index }}</td><td>{% if by == 'group' %}<a href="/group/{{ r.id }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>
+      <td class="num">{{ r.students }}</td><td class="num"><b>{{ r.avg_hours|round(1)|h }}</b></td><td class="num">{{ r.critical }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">Ma'lumot yo'q.</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h2>GPA bo'yicha</h2>
+    <table><tr><th>#</th><th>{{ 'Guruh' if by == 'group' else 'Fakultet' }}</th><th class="num">O'rt. GPA</th></tr>
+    {% for r in by_gpa %}<tr><td>{{ loop.index }}</td><td>{{ r.name }}</td><td class="num"><b>{{ r.avg_gpa if r.avg_gpa is not none else '-' }}</b></td></tr>
+    {% else %}<tr><td colspan="3" class="muted">Ma'lumot yo'q.</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,18 +1,20 @@
 {% extends "base.html" %}
-{% block content %}
-<h1>Guruhlarim</h1>
-<p class="sub">Siz dars beradigan guruhlar va ulardagi davomat holati.</p>
-{% if unlinked %}
-  <div class="alert err">Akkauntingiz HEMIS'dagi xodim yozuviga bog'lanmagan. Administratorga murojaat qiling.</div>
-{% else %}
-<div class="card">
+{% macro gtable(list) %}
   <table><tr><th>Guruh</th><th class="num">Talabalar</th><th class="num">Ogohlantirish</th><th class="num">{{ crit }}+ soat</th></tr>
-  {% for g in groups %}
+  {% for g in list %}
     <tr><td><a href="/group/{{ g.id }}">{{ g.name }}</a></td><td class="num">{{ stats[g.id].count }}</td>
     <td class="num">{{ stats[g.id].warn }}</td><td class="num">{% if stats[g.id].critical %}<span class="badge danger">{{ stats[g.id].critical }}</span>{% else %}0{% endif %}</td></tr>
   {% else %}<tr><td colspan="4" class="muted">Guruh topilmadi.</td></tr>{% endfor %}
   </table>
-</div>
-<div class="card">{% with col_label="Guruh", group_names=gnames %}{% include "_week.html" %}{% endwith %}</div>
+{% endmacro %}
+{% block content %}
+<h1>Guruhlarim</h1>
+<p class="sub">Siz kurator bo'lgan va dars beradigan guruhlar, ulardagi davomat holati.</p>
+{% if unlinked %}
+  <div class="alert err">Akkauntingiz HEMIS'dagi xodim yozuviga bog'lanmagan. Administratorga murojaat qiling.</div>
+{% else %}
+{% if tutor_groups %}<div class="card"><h2>Kuratorlik guruhlarim</h2>{{ gtable(tutor_groups) }}</div>{% endif %}
+{% if groups or not tutor_groups %}<div class="card"><h2>Dars beradigan guruhlarim</h2>{{ gtable(groups) }}</div>{% endif %}
+{% if schedule or groups %}<div class="card">{% with col_label="Guruh", group_names=gnames %}{% include "_week.html" %}{% endwith %}</div>{% endif %}
 {% endif %}
 {% endblock %}

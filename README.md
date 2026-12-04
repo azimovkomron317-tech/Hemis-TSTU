@@ -11,12 +11,18 @@ HEMIS'dan avtomatik olib keladi va har kimga **faqat o'ziga tegishli qismini** k
 | Rol | Nimani ko'radi |
 |---|---|
 | **Talaba** | O'z qoldirgan soatlari (sababli/sababsiz, fanlar bo'yicha), chegaragacha qancha qolgani, baholar, qarzdorliklar, haftalik dars jadvali |
+| **Kurator (tyutor)** | Faqat o'ziga biriktirilgan guruhlar (va dars beradigan guruhlari), haftalik hisobot Telegram'da |
 | **O'qituvchi** | Faqat o'zi dars beradigan guruhlar, ulardagi talabalarning davomati, o'z dars jadvali |
-| **Dekanat** | Barcha (yoki faqat o'z fakulteti) talabalar, 74+ / 64–74 / 50–64 soat ro'yxatlari, filtr, qidiruv, Excel (CSV) eksport |
-| **Admin** | Foydalanuvchi rollari, sinxronlash tarixi, qo'lda yangilash |
+| **Dekanat** | Barcha (yoki faqat o'z fakulteti) talabalar, 74+ / 64–74 / 50–64 soat ro'yxatlari, filtr, qidiruv, Excel (CSV) eksport, grafiklar, reyting |
+| **Admin** | Foydalanuvchi rollari, kuratorlarni biriktirish, sinxronlash tarixi, qo'lda yangilash |
+| **Ota-ona** | Saytga kirmaydi: Telegram orqali 64 va 74 soatda xabar oladi, botda `/soat` bilan tekshiradi |
 
 * **Sinxronlash:** HEMIS API'dan har 20 daqiqada (sozlanadi) ma'lumot olinadi. **HEMIS'ga hech narsa yozilmaydi**, faqat o'qiladi.
-* **Ogohlantirishlar:** talaba 50, 64 va 74 soatdan oshganda Telegram'ga xabar oladi (har chegara uchun bir marta). 74+ ga yangi tushganlar ro'yxati dekanat Telegram guruhiga yuboriladi.
+* **Ogohlantirishlar:** talaba 50, 64 va 74 soatdan oshganda Telegram'ga xabar oladi (har chegara uchun bir marta). Ota-ona ulangan bo'lsa, 64 va 74 soatda unga ham xabar boradi. 74+ ga yangi tushganlar ro'yxati dekanat Telegram guruhiga yuboriladi.
+* **Haftalik hisobot:** har dushanba 09:00 da dekanat guruhiga, dekanlarga (o'z fakulteti) va kuratorlarga (o'z guruhlari): o'tgan haftada eng ko'p dars qoldirganlar va yangi 74+ talabalar.
+* **Grafiklar va reyting:** haftalik davomat dinamikasi, eng ko'p qoldirilgan fanlar, guruh/fakultetlar reytingi (davomat va GPA).
+* **Kontrakt:** talaba sahifasida to'lov holati va qarzdorlik (HEMIS'da bo'lsa).
+* **Telegram bot:** `/soat` (qoldirilgan soatlar), `/jadval` (bugun va ertangi darslar), `/stop`.
 * **Kirish:** HEMIS oAuth (xodim va talaba; HEMIS sahifasida OneID ham bor) yoki talabaning HEMIS login/paroli. Alohida parol yaratilmaydi.
 * **Demo rejim:** HEMIS API kaliti bo'lmasa ham sayt sinov ma'lumotlari bilan to'liq ishlaydi.
 
@@ -76,6 +82,7 @@ Xatolik bo'lsa, admin panelidagi *Sinxronlash tarixi* jadvalida ham ko'rinadi.
 
 * HEMIS'dan **talaba** bo'lib kirgan har kim avtomatik *talaba* bo'ladi va faqat o'zini ko'radi.
 * HEMIS'dan **xodim** bo'lib kirgan har kim avtomatik *o'qituvchi* bo'ladi va faqat o'zi dars beradigan guruhlarni ko'radi.
+* HEMIS'da kurator (tyutor) sifatida guruh biriktirilgan xodim avtomatik *kurator* bo'ladi. Admin panelida kuratorni qo'lda ham biriktirish mumkin.
 * `DEAN_LOGINS` ro'yxatidagi xodimlar *dekanat* bo'ladi. `login:12` deb yozilsa, faqat 12-ID li fakultetni ko'radi.
 * Admin panelida istalgan foydalanuvchining rolini o'zgartirish, bloklash yoki HEMIS xodim ID siga bog'lash mumkin.
 
@@ -85,8 +92,14 @@ Xatolik bo'lsa, admin panelidagi *Sinxronlash tarixi* jadvalida ham ko'rinadi.
 2. Dekanat uchun Telegram guruh oching, botni qo'shing va guruh chat ID sini `TELEGRAM_DEANAT_CHAT_ID` ga yozing.
 3. Sayt internetda (HTTPS) ishlayotganda webhookni o'rnating: `python -m app.cli set-webhook`
 4. Talaba o'z sahifasida **Telegramni ulash** tugmasini bosadi va botda *Start* ni bosadi. Shu bilan tayyor.
+5. **Ota-onani ulash:** talaba (yoki kurator/dekanat talaba kartasida) *Ota-ona uchun havola yaratish* ni bosadi va havolani ota-onaga yuboradi. Ota-ona havolani ochib *Start* ni bossa, ulanadi. Havola bir marta ishlaydi.
+6. Kurator va dekanlar ham o'z sahifalarida Telegram ulasa, haftalik hisobotni shaxsan oladi.
 
-Chegaralar `ABSENCE_THRESHOLDS=50,64,74` bilan o'zgartiriladi.
+Sozlamalar: `ABSENCE_THRESHOLDS=50,64,74` (talabaga), `PARENT_ALERT_THRESHOLDS=64,74` (ota-onaga),
+`WEEKLY_REPORT_WEEKDAY=0` (0 = dushanba, -1 = o'chiq), `WEEKLY_REPORT_HOUR=9`.
+Admin panelida *Haftalik hisobotni hozir yuborish* tugmasi bilan sinab ko'rish mumkin.
+
+Bot buyruqlari: `/soat`, `/jadval`, `/stop`, `/yordam`.
 
 ## Serverga joylash (Docker)
 
@@ -113,7 +126,8 @@ app/
     base.py          Umumiy interfeys
   sync.py            HEMIS -> baza sinxronlash
   scheduler.py       Davriy sinxronlash
-  alerts.py          Ogohlantirishlar (Telegram)
+  alerts.py          Ogohlantirishlar (talaba, ota-ona, dekanat)
+  reports.py         Haftalik hisobot
   services.py        Hisob-kitob va ruxsat qoidalari
   security.py        Sessiya, CSRF, rollar
   routes/            Sahifalar (auth, talaba, o'qituvchi, dekanat, admin, telegram)
@@ -132,6 +146,7 @@ docs/HEMIS_API.md    HEMIS API bo'yicha eslatmalar
 
 ## Keyingi qadamlar (taklif)
 
-* Haqiqiy API kaliti olingach, `docs/HEMIS_API.md` dagi maydon nomlarini universitet HEMIS versiyasi bilan solishtirish.
-* Ota-onalarga ham Telegram orqali xabar yuborish.
-* Kontrakt to'lovi qarzdorligi (HEMIS'da bo'lsa) qo'shish.
+* Haqiqiy API kaliti olingach, `docs/HEMIS_API.md` dagi maydon nomlarini universitet HEMIS versiyasi bilan solishtirish
+  (ayniqsa kuratorlar va kontrakt endpointlari: `HEMIS_TUTOR_ENDPOINT`, `HEMIS_CONTRACT_ENDPOINT`).
+* Tushuntirish xati / sababli qilish arizasi (ma'lumotnoma yuklash va dekanat tasdig'i).
+* Telefonga o'rnatiladigan ko'rinish (PWA).

@@ -62,4 +62,4 @@ def login_user(request: Request, user: User) -> None:
 
 
 def home_for(user: User) -> str:
-    return {"student": "/me", "teacher": "/teacher", "dean": "/dean", "admin": "/dean"}.get(user.role, "/")
+    return {"student": "/me", "teacher": "/teacher", "tutor": "/teacher", "dean": "/dean", "admin": "/dean"}.get(user.role, "/")

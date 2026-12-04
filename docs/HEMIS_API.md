@@ -25,6 +25,11 @@ Barcha moslashtirish `app/hemis/client.py` faylida bitta joyda.
 | `GET /rest/v1/data/attendance-list` | Davomat (har dars bo'yicha) | `_education_year`, `_group`, `_student`, `_subject` |
 | `GET /rest/v1/data/student-grade-list` | Baholar | `_education_year`, `_student` |
 | `GET /rest/v1/data/schedule-list` | Dars jadvali | `lesson_date_from`, `lesson_date_to` (unix vaqt) |
+| `GET /rest/v1/data/employee-list?type=tutor` | Kuratorlar va guruhlari (`tutorGroups`) - **tekshirilmagan** | `HEMIS_TUTOR_ENDPOINT` |
+| `GET /rest/v1/data/contract-list` | Kontrakt to'lovlari - **tekshirilmagan** | `HEMIS_CONTRACT_ENDPOINT` |
+
+Oxirgi ikkitasi universitet HEMIS versiyasiga qarab boshqacha bo'lishi mumkin. Topilmasa (404/403)
+sinxronlash to'xtamaydi, faqat shu ma'lumot bo'sh qoladi. Kuratorlarni admin panelida qo'lda ham biriktirish mumkin.
 
 ### Davomat yozuvi (attendance-list item)
 

@@ -21,6 +21,7 @@ class StudentRec:
     specialty: str = ""
     status: str = ""
     phone: str = ""
+    avg_gpa: float | None = None
 
 
 @dataclass
@@ -83,6 +84,23 @@ class ScheduleRec:
 
 
 @dataclass
+class TutorGroupRec:
+    employee_id: int
+    group_id: int
+    group_name: str = ""
+
+
+@dataclass
+class ContractRec:
+    student_id: int
+    education_year: str
+    amount: float
+    paid: float
+    debt: float
+    contract_number: str = ""
+
+
+@dataclass
 class StudentProfile:
     """Talaba login qilganda HEMIS qaytargan profil."""
 
@@ -105,4 +123,6 @@ class HemisSource(Protocol):
     def attendance(self) -> Iterator[AttendanceRec]: ...
     def grades(self) -> Iterator[GradeRec]: ...
     def schedule(self, date_from: date, date_to: date) -> Iterator[ScheduleRec]: ...
+    def tutor_groups(self) -> Iterator[TutorGroupRec]: ...
+    def contracts(self) -> Iterator[ContractRec]: ...
     def student_login(self, login: str, password: str) -> StudentProfile: ...

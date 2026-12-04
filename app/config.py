@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     hemis_education_year: str = ""
     # Faqat shu holatdagi talabalar olinadi (HEMIS: 11 = "O'qimoqda"). Bo'sh = hammasi.
     hemis_student_status: str = "11"
+    # Kuratorlar ro'yxati va kontrakt endpointlari (universitet HEMIS versiyasiga qarab farq qilishi mumkin).
+    # Bo'sh qoldirilsa, o'sha ma'lumot olinmaydi.
+    hemis_tutor_endpoint: str = "/rest/v1/data/employee-list?type=tutor"
+    hemis_contract_endpoint: str = "/rest/v1/data/contract-list"
 
     # HEMIS oAuth (Tizim -> oAuth klientlar). Bo'sh bo'lsa, oAuth tugmasi ko'rinmaydi.
     hemis_oauth_client_id: str = ""
@@ -56,6 +60,12 @@ class Settings(BaseSettings):
     count_excused_absences: bool = False
     # semester -> joriy semestr, education_year -> joriy o'quv yili
     absence_period: Literal["semester", "education_year"] = "semester"
+    # Ota-onaga xabar yuboriladigan chegaralar (soat)
+    parent_alert_thresholds: str = "64,74"
+    # Haftalik hisobot: kun (0=dushanba) va soat. -1 = o'chiq
+    weekly_report_weekday: int = 0
+    weekly_report_hour: int = 9
+    weekly_report_top: int = 20
     # Qarzdorlik: shu bahodan past yakuniy baho qarz hisoblanadi
     pass_grade: float = 60.0
 
@@ -76,6 +86,10 @@ class Settings(BaseSettings):
     @property
     def thresholds(self) -> list[int]:
         return sorted(int(x) for x in self.absence_thresholds.split(",") if x.strip())
+
+    @property
+    def parent_thresholds(self) -> list[int]:
+        return sorted(int(x) for x in self.parent_alert_thresholds.split(",") if x.strip())
 
     @property
     def critical_threshold(self) -> int:

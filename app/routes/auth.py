@@ -18,7 +18,7 @@ from app.hemis import get_source
 from app.hemis.base import HemisError
 from app.models import Employee, Student, User
 from app.security import current_user_optional, home_for, login_user, verify_csrf
-from app.services import find_employee
+from app.services import find_employee, tutor_group_ids
 from app.web import render
 
 router = APIRouter()
@@ -31,7 +31,7 @@ def _upsert_user(db: Session, login: str, **fields) -> User:
         db.add(user)
     else:
         for k, v in fields.items():
-            if k == "role" and user.role in ("dean", "admin") and v == "teacher":
+            if k == "role" and user.role in ("dean", "admin") and v in ("teacher", "tutor"):
                 continue  # admin tomonidan berilgan yuqori rol saqlanadi
             if v is not None:
                 setattr(user, k, v)
@@ -48,6 +48,8 @@ def _employee_user(db: Session, settings: Settings, login: str, full_name: str, 
                   employee_id=employee.id if employee else None)
     if login in dean:
         fields.update(role="dean", faculty_id=dean[login])
+    elif employee and tutor_group_ids(db, employee.id):
+        fields["role"] = "tutor"
     else:
         fields["role"] = "teacher"
     return _upsert_user(db, f"e:{login}", **fields)
@@ -176,6 +178,14 @@ def demo_login(role: str, request: Request, db: Session = Depends(get_db)):
         if not emp:
             raise HTTPException(503, "Avval sinxronlash kerak")
         user = _upsert_user(db, f"e:{emp.employee_id_number}", full_name=emp.full_name, role="teacher", employee_id=emp.id)
+    elif role == "tutor":
+        from app.models import TutorGroup
+
+        tg = db.scalar(select(TutorGroup).order_by(TutorGroup.id))
+        if not tg:
+            raise HTTPException(503, "Avval sinxronlash kerak")
+        emp = db.get(Employee, tg.employee_id)
+        user = _employee_user(db, s, emp.employee_id_number, emp.full_name, emp)
     elif role == "dean":
         user = _upsert_user(db, "e:demo-dekan", full_name="Demo Dekanat", role="dean", faculty_id=None)
     else:

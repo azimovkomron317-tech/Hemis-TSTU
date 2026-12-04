@@ -11,13 +11,13 @@
   <nav class="menu">
   {% if user %}
     {% if user.role == 'student' %}<a href="/me">Mening sahifam</a>{% endif %}
-    {% if user.role == 'teacher' %}<a href="/teacher">Guruhlarim</a>{% endif %}
-    {% if user.role in ('dean','admin') %}<a href="/dean">Dekanat</a>{% endif %}
+    {% if user.role in ('teacher','tutor') %}<a href="/teacher">Guruhlarim</a>{% endif %}
+    {% if user.role in ('dean','admin') %}<a href="/dean">Dekanat</a><a href="/dean/stats">Grafiklar</a><a href="/dean/rating">Reyting</a>{% endif %}
     {% if user.role == 'admin' %}<a href="/admin">Boshqaruv</a>{% endif %}
   {% endif %}
   </nav>
   {% if user %}
-  <div class="who">{{ user.full_name }} · {{ {'student':'Talaba','teacher':"O'qituvchi",'dean':'Dekanat','admin':'Admin'}[user.role] }}
+  <div class="who">{{ user.full_name }} · {{ {'student':'Talaba','teacher':"O'qituvchi",'tutor':'Kurator','dean':'Dekanat','admin':'Admin'}[user.role] }}
     <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm">Chiqish</button></form>
   </div>
   {% endif %}

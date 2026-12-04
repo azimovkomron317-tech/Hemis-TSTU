@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Grafiklar</h1>
+<p class="sub">Davomat dinamikasi va eng ko'p qoldirilgan fanlar.</p>
+<div class="card">
+  <form class="filters" method="get">
+    {% if not (user.role == 'dean' and user.faculty_id) %}
+    <label>Fakultet<br><select name="faculty" onchange="this.form.group.value='';this.form.submit()"><option value="">Hammasi</option>
+      {% for x in faculties %}<option value="{{ x.id }}" {% if f.faculty == x.id %}selected{% endif %}>{{ x.name }}</option>{% endfor %}</select></label>
+    {% endif %}
+    <label>Guruh<br><select name="group" onchange="this.form.submit()"><option value="">Hammasi</option>
+      {% for x in groups %}<option value="{{ x.id }}" {% if f.group == x.id %}selected{% endif %}>{{ x.name }}</option>{% endfor %}</select></label>
+  </form>
+</div>
+<div class="card">
+  <h2>Haftalik qoldirilgan soatlar (oxirgi {{ weekly|length }} hafta)</h2>
+  <div class="cols">
+    {% for wk, h in weekly %}
+    <div class="col" title="{{ wk|d }}: {{ h|h }} soat">
+      <span class="v">{{ h|h }}</span>
+      <div class="colbar"><span style="height:{{ (h / wmax * 100)|round(1) }}%"></span></div>
+      <span class="k">{{ wk.strftime('%d.%m') }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+<div class="card">
+  <h2>Eng ko'p qoldirilgan fanlar (joriy davr)</h2>
+  {% for name, h in subjects %}
+  <div class="hrow"><span class="hl">{{ name }}</span><div class="bar"><span class="notice" style="width:{{ (h / smax * 100)|round(1) }}%"></span></div><span class="hv">{{ h|h }}</span></div>
+  {% else %}<p class="muted">Ma'lumot yo'q.</p>{% endfor %}
+</div>
+{% endblock %}

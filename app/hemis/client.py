@@ -26,7 +26,8 @@ import httpx
 
 from app.config import Settings
 from app.hemis.base import (
-    AttendanceRec, EmployeeRec, GradeRec, HemisError, ScheduleRec, StudentProfile, StudentRec,
+    AttendanceRec, ContractRec, EmployeeRec, GradeRec, HemisError, ScheduleRec, StudentProfile, StudentRec,
+    TutorGroupRec,
 )
 
 log = logging.getLogger(__name__)
@@ -112,7 +113,7 @@ class HemisApiSource:
                     raise HemisError(f"{path}: {body.get('error')}")
                 return body.get("data") or {}
             except (httpx.TransportError, httpx.HTTPStatusError) as e:
-                if attempt == 3 or (isinstance(e, httpx.HTTPStatusError) and e.response.status_code in (401, 403)):
+                if attempt == 3 or (isinstance(e, httpx.HTTPStatusError) and e.response.status_code < 429):
                     raise HemisError(f"{path}: {e}") from e
                 time.sleep(2 ** attempt)
         raise HemisError(path)  # pragma: no cover
@@ -146,6 +147,7 @@ class HemisApiSource:
                 specialty=_g(it, "specialty", "name", default=""),
                 status=_g(it, "studentStatus", "name", default=""),
                 phone=str(it.get("phone") or ""),
+                avg_gpa=_float(it.get("avg_gpa")) if it.get("avg_gpa") not in (None, "") else None,
             )
 
     def employees(self) -> Iterator[EmployeeRec]:
@@ -223,6 +225,45 @@ class HemisApiSource:
                 end_time=_g(it, "lessonPair", "end_time", default=""),
                 auditorium=_g(it, "auditorium", "name", default=""),
                 training_type=_g(it, "trainingType", "name", default=""),
+            )
+
+    def _optional(self, endpoint: str) -> Iterator[dict]:
+        """Ixtiyoriy endpoint: universitet HEMIS'ida bo'lmasa (404/403) jim o'tkazib yuboriladi."""
+        if not endpoint:
+            return
+        path, _, query = endpoint.partition("?")
+        params = dict(p.split("=", 1) for p in query.split("&") if "=" in p)
+        try:
+            yield from self._paged(path, params)
+        except HemisError as e:
+            log.warning("Ixtiyoriy endpoint %s o'tkazib yuborildi: %s", endpoint, e)
+
+    def tutor_groups(self) -> Iterator[TutorGroupRec]:
+        """Kuratorlar. Javob ikki ko'rinishda bo'lishi mumkin:
+        xodim + uning guruhlari (tutorGroups/groups), yoki guruh + uning tyutori (tutor)."""
+        for it in self._optional(self.s.hemis_tutor_endpoint):
+            groups = it.get("tutorGroups") or it.get("groups")
+            if isinstance(groups, list) and it.get("id"):
+                for g in groups:
+                    if _int(_g(g, "id")):
+                        yield TutorGroupRec(employee_id=int(it["id"]), group_id=int(g["id"]), group_name=g.get("name", ""))
+            elif _int(_g(it, "tutor", "id")) and it.get("id"):
+                yield TutorGroupRec(employee_id=int(it["tutor"]["id"]), group_id=int(it["id"]), group_name=it.get("name", ""))
+
+    def contracts(self) -> Iterator[ContractRec]:
+        for it in self._optional(self.s.hemis_contract_endpoint):
+            sid = _int(_g(it, "student", "id")) or _int(it.get("_student")) or _int(it.get("student_id"))
+            if not sid:
+                continue
+            amount = _float(it.get("contract_sum") or it.get("amount") or it.get("summa"))
+            paid = _float(it.get("paid_sum") or it.get("paid") or it.get("payment_sum"))
+            debt = it.get("debt") if it.get("debt") is not None else it.get("debit")
+            yield ContractRec(
+                student_id=sid,
+                education_year=str(_g(it, "educationYear", "code", default="") or _g(it, "education_year", "code", default="")
+                                   or it.get("education_year") or self.education_year()),
+                amount=amount, paid=paid, debt=_float(debt) if debt is not None else max(amount - paid, 0),
+                contract_number=str(it.get("number") or it.get("contract_number") or ""),
             )
 
     # ---------- talaba kirishi ----------

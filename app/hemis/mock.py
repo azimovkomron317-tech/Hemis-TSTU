@@ -11,7 +11,8 @@ from datetime import date, timedelta
 from typing import Iterator
 
 from app.hemis.base import (
-    AttendanceRec, EmployeeRec, GradeRec, HemisError, ScheduleRec, StudentProfile, StudentRec,
+    AttendanceRec, ContractRec, EmployeeRec, GradeRec, HemisError, ScheduleRec, StudentProfile, StudentRec,
+    TutorGroupRec,
 )
 
 FIRST = ["Aziz", "Bekzod", "Dilnoza", "Jasur", "Kamola", "Laylo", "Madina", "Nodir", "Otabek", "Sardor",
@@ -23,6 +24,9 @@ GROUPS = [(101, "KI-21-22", 1), (102, "KI-22-22", 1), (103, "DI-31-21", 1),
           (201, "EN-11-23", 2), (202, "EN-12-23", 2), (203, "EL-41-21", 2)]
 SUBJECTS = [(11, "Oliy matematika"), (12, "Dasturlash asoslari"), (13, "Fizika"), (14, "Xorijiy til"),
             (15, "Ma'lumotlar bazasi"), (16, "Elektrotexnika"), (17, "Falsafa"), (18, "Kompyuter tarmoqlari")]
+# Kuratorlar: (xodim_id, ism, fakultet), har biriga guruhlar biriktiriladi
+TUTORS = [(601, "Abdurahmonova Saida Komilovna", 1, [101, 102]), (602, "Yo'ldoshev Anvar Shuhratovich", 1, [103]),
+          (603, "Karimova Nilufar Baxromovna", 2, [201, 202, 203])]
 TEACHERS = [(501, "Jumayev Jamshid Nurmatovich", 1), (502, "Matanova Mohira Chorievna", 1),
             (503, "Sultonov Akmal Botirovich", 1), (504, "Rasulova Nigora Akramovna", 1),
             (505, "Hamidov Sherzod Olimovich", 2), (506, "Qosimova Dildora Raxmatovna", 2),
@@ -65,6 +69,7 @@ class MockHemisSource:
                     group_id=gid, group_name=gname, faculty_id=fac, faculty_name=fac_name,
                     level=f"{rnd.randint(1, 4)}-kurs", specialty="Kompyuter injiniringi" if fac == 1 else "Energetika",
                     status="O'qimoqda", phone=f"+99890{rnd.randint(1000000, 9999999)}",
+                    avg_gpa=round(rnd.uniform(2.6, 4.9), 2),
                 ))
         return out
 
@@ -73,11 +78,34 @@ class MockHemisSource:
         yield from self._students
 
     def employees(self) -> Iterator[EmployeeRec]:
+        for tid, name, fac, _ in TUTORS:
+            parts = name.split()
+            yield EmployeeRec(id=tid, full_name=name, short_name=f"{parts[0]} {parts[1][0]}. {parts[2][0]}.",
+                              employee_id_number=f"EMP{tid}", faculty_id=fac,
+                              faculty_name=dict(FACULTIES)[fac], position="Tyutor")
         for tid, name, fac in TEACHERS:
             parts = name.split()
             yield EmployeeRec(id=tid, full_name=name, short_name=f"{parts[0]} {parts[1][0]}. {parts[2][0]}.",
                               employee_id_number=f"EMP{tid}", faculty_id=fac,
                               faculty_name=dict(FACULTIES)[fac], position="Dotsent")
+
+    def tutor_groups(self) -> Iterator[TutorGroupRec]:
+        names = {g[0]: g[1] for g in GROUPS}
+        for tid, _, _, gids in TUTORS:
+            for gid in gids:
+                yield TutorGroupRec(employee_id=tid, group_id=gid, group_name=names[gid])
+
+    def contracts(self) -> Iterator[ContractRec]:
+        rnd = random.Random(self.seed + 4)
+        start = _semester_start(self.today)
+        year = str(start.year if start.month == 9 else start.year - 1)
+        for s in self._students:
+            if rnd.random() < 0.3:
+                continue  # grant asosida o'qiydi
+            amount = rnd.choice([12_100_000, 13_640_000, 15_850_000])
+            paid = amount if rnd.random() < 0.55 else round(amount * rnd.choice([0, 0.25, 0.5, 0.75]))
+            yield ContractRec(student_id=s.id, education_year=year, amount=amount, paid=paid,
+                              debt=amount - paid, contract_number=f"K-{s.student_id_number[-4:]}/{year}")
 
     def _lessons(self, start: date, end: date):
         """Har guruh uchun ish kunlari bo'yicha darslar (kuniga 2 para)."""

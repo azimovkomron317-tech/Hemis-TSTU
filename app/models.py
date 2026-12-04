@@ -38,6 +38,7 @@ class Student(Base):
     specialty: Mapped[str] = mapped_column(String(255), default="")
     status: Mapped[str] = mapped_column(String(100), default="")
     phone: Mapped[str] = mapped_column(String(50), default="")
+    avg_gpa: Mapped[float | None] = mapped_column(Float, nullable=True)
     group: Mapped[Group | None] = relationship()
     faculty: Mapped[Faculty | None] = relationship()
 
@@ -112,7 +113,65 @@ class ScheduleItem(Base):
     subject: Mapped[Subject | None] = relationship()
 
 
-ROLES = ("student", "teacher", "dean", "admin")
+class TutorGroup(Base):
+    """Kurator (tyutor) va unga biriktirilgan guruh. source: hemis | manual"""
+
+    __tablename__ = "tutor_groups"
+    __table_args__ = (UniqueConstraint("employee_id", "group_id", name="uq_tutor_group"),)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id"), index=True)
+    source: Mapped[str] = mapped_column(String(10), default="hemis")
+    group: Mapped[Group] = relationship()
+
+
+class Contract(Base):
+    """Kontrakt to'lovi holati (HEMIS'da bo'lsa)."""
+
+    __tablename__ = "contracts"
+    __table_args__ = (UniqueConstraint("student_id", "education_year", name="uq_contract"),)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    education_year: Mapped[str] = mapped_column(String(20), default="")
+    amount: Mapped[float] = mapped_column(Float, default=0)
+    paid: Mapped[float] = mapped_column(Float, default=0)
+    debt: Mapped[float] = mapped_column(Float, default=0)
+    contract_number: Mapped[str] = mapped_column(String(100), default="")
+
+
+class ParentContact(Base):
+    """Talabaning ota-onasi (Telegram orqali ulangan)."""
+
+    __tablename__ = "parent_contacts"
+    __table_args__ = (UniqueConstraint("student_id", "chat_id", name="uq_parent"),)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    chat_id: Mapped[str] = mapped_column(String(50), index=True)
+    name: Mapped[str] = mapped_column(String(255), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    student: Mapped[Student] = relationship()
+
+
+class ParentInvite(Base):
+    """Ota-onani ulash uchun bir martalik havola tokeni."""
+
+    __tablename__ = "parent_invites"
+    token: Mapped[str] = mapped_column(String(64), primary_key=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class ReportLog(Base):
+    """Haftalik hisobot yuborilganini belgilash (takror yubormaslik uchun)."""
+
+    __tablename__ = "report_log"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    week_key: Mapped[str] = mapped_column(String(20), unique=True)
+    sent_to: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+ROLES = ("student", "tutor", "teacher", "dean", "admin")
 
 
 class User(Base):

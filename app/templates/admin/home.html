@@ -20,6 +20,20 @@
   </table>
 </div>
 <div class="card">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Kuratorlar</h2>
+    <form method="post" action="/admin/weekly-report"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm">Haftalik hisobotni hozir yuborish</button></form></div>
+  <p class="muted">HEMIS'dan avtomatik olinadi. Kerak bo'lsa qo'lda ham biriktiring (HEMIS xodim ID va guruh).</p>
+  <form method="post" action="/admin/tutors" class="row" style="margin-bottom:10px"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <input name="employee_id" placeholder="Xodim ID" size="8" required>
+    <select name="group_id">{% for g in all_groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}</select>
+    <button class="btn sm">Biriktirish</button></form>
+  <table><tr><th>Kurator</th><th>Guruh</th><th>Manba</th><th></th></tr>
+  {% for t, e in tutors %}<tr><td>{{ e.full_name }} <span class="muted">#{{ e.id }}</span></td><td>{{ t.group.name }}</td><td class="muted">{{ 'HEMIS' if t.source == 'hemis' else "qo'lda" }}</td>
+    <td>{% if t.source == 'manual' %}<form method="post" action="/admin/tutors/{{ t.id }}/delete"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm">O'chirish</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Kurator yo'q.</td></tr>{% endfor %}
+  </table>
+</div>
+<div class="card">
   <div class="row" style="justify-content:space-between"><h2 style="margin:0">Foydalanuvchilar</h2>
   <form method="get" class="row"><input name="q" value="{{ q }}" placeholder="Qidirish"><button class="btn ghost sm">Izlash</button></form></div>
   <p class="muted">Foydalanuvchilar birinchi kirishda avtomatik yaratiladi. Bu yerda rol, fakultet (dekan uchun) va HEMIS xodim ID ni o'zgartirasiz.</p>

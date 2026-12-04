@@ -18,7 +18,7 @@ from app.config import Settings, get_settings
 from app.hemis import get_source
 from app.hemis.base import HemisSource
 from app.models import (
-    Attendance, Employee, Faculty, Grade, Group, ScheduleItem, Student, Subject, SyncLog,
+    Attendance, Contract, Employee, Faculty, Grade, Group, ScheduleItem, Student, Subject, SyncLog, TutorGroup,
 )
 
 log = logging.getLogger(__name__)
@@ -96,6 +96,7 @@ def _do_sync(db: Session, src: HemisSource) -> dict:
         db.merge(Student(
             id=s.id, student_id_number=s.student_id_number, full_name=s.full_name, group_id=s.group_id,
             faculty_id=s.faculty_id, level=s.level, specialty=s.specialty, status=s.status, phone=s.phone,
+            avg_gpa=s.avg_gpa,
         ))
     for e in employees:
         db.merge(Employee(
@@ -174,6 +175,32 @@ def _do_sync(db: Session, src: HemisSource) -> dict:
             start_time=s.start_time, end_time=s.end_time, auditorium=s.auditorium, training_type=s.training_type,
         ))
     stats["schedule"] = len(seen_ids)
+
+    # 5) Kuratorlar (HEMIS'dan kelganlari yangilanadi, admin qo'lda qo'shganlari saqlanadi)
+    tutors = list(src.tutor_groups())
+    if tutors:
+        emp_ids = _known(db, Employee)
+        grp_ids = _known(db, Group)
+        db.execute(delete(TutorGroup).where(TutorGroup.source == "hemis"))
+        db.flush()
+        manual = {(t.employee_id, t.group_id) for t in db.scalars(select(TutorGroup))}
+        pairs = {(t.employee_id, t.group_id) for t in tutors if t.employee_id in emp_ids and t.group_id in grp_ids}
+        for e, g in pairs - manual:
+            db.add(TutorGroup(employee_id=e, group_id=g, source="hemis"))
+    stats["tutor_groups"] = len(tutors)
+
+    # 6) Kontraktlar
+    contracts = [c for c in src.contracts() if c.student_id in student_ids]
+    if contracts:
+        db.execute(delete(Contract))
+        seen = set()
+        for c in contracts:
+            if (c.student_id, c.education_year) in seen:
+                continue
+            seen.add((c.student_id, c.education_year))
+            db.add(Contract(student_id=c.student_id, education_year=c.education_year, amount=c.amount,
+                            paid=c.paid, debt=c.debt, contract_number=c.contract_number))
+    stats["contracts"] = len(contracts)
     db.commit()
     log.info("Sinxronlash tugadi: %s", stats)
     return stats

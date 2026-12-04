@@ -22,6 +22,37 @@
   {% endif %}
 </div>
 
+{% if contract or (settings.telegram_bot_username and user.role != 'teacher') %}
+<div class="two">
+  {% if contract %}
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Kontrakt ({{ contract.education_year }})</h2>
+      {% if contract.debt > 0 %}<span class="badge danger">Qarzdorlik bor</span>{% else %}<span class="badge ok">To'langan</span>{% endif %}</div>
+    {% set pct = (contract.paid / contract.amount * 100) if contract.amount else 100 %}
+    <p style="font-size:22px;font-weight:700;margin:10px 0 6px">{{ "{:,.0f}".format(contract.paid).replace(",", " ") }} <span class="muted" style="font-size:14px;font-weight:400">/ {{ "{:,.0f}".format(contract.amount).replace(",", " ") }} so'm</span></p>
+    <div class="bar"><span class="{{ 'ok' if contract.debt <= 0 else 'warn' }}" style="width:{{ [pct, 100]|min }}%"></span></div>
+    <p class="muted" style="margin-bottom:0">{% if contract.debt > 0 %}Qarz: <b>{{ "{:,.0f}".format(contract.debt).replace(",", " ") }} so'm</b> · {% endif %}Shartnoma {{ contract.contract_number }}</p>
+  </div>
+  {% endif %}
+  {% if settings.telegram_bot_username and user.role != 'teacher' %}
+  <div class="card">
+    <h2>Ota-ona</h2>
+    <p class="muted">Ota-ona Telegram'ni ulasa, {{ settings.parent_thresholds|join(' va ') }} soatga yetganda unga ham xabar boradi.</p>
+    {% for p in parents %}
+      <form method="post" action="/student/{{ student.id }}/parents/{{ p.id }}/delete" class="row" style="margin-bottom:6px">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><span class="badge ok">Ulangan</span> {{ p.name or 'Ota-ona' }}
+        <button class="btn ghost sm">O'chirish</button></form>
+    {% endfor %}
+    {% if parent_link %}
+      <div class="alert info">Shu havolani ota-onaga yuboring (bir marta ishlaydi):<br><b style="word-break:break-all">{{ parent_link }}</b></div>
+    {% endif %}
+    <form method="post" action="/student/{{ student.id }}/parent-link"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn ghost sm">Ota-ona uchun havola yaratish</button></form>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
 <div class="two">
   <div class="card">
     <h2>Fanlar bo'yicha</h2>

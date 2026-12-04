@@ -8,7 +8,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.models import Attendance, Employee, Grade, Group, ScheduleItem, Student, Subject, User
+from app.models import (
+    Attendance, Contract, Employee, Faculty, Grade, Group, ScheduleItem, Student, Subject, TutorGroup, User,
+)
 
 
 def hours_expr(settings: Settings):
@@ -176,6 +178,17 @@ def teacher_group_ids(db: Session, employee_id: int) -> list[int]:
     return sorted(g for g in a | b if g)
 
 
+def tutor_group_ids(db: Session, employee_id: int) -> list[int]:
+    return sorted(db.scalars(select(TutorGroup.group_id).where(TutorGroup.employee_id == employee_id)))
+
+
+def staff_group_ids(db: Session, user: User) -> set[int]:
+    """O'qituvchi/kurator ko'ra oladigan guruhlar: dars beradigan + kurator bo'lgan guruhlar."""
+    if not user.employee_id:
+        return set()
+    return set(teacher_group_ids(db, user.employee_id)) | set(tutor_group_ids(db, user.employee_id))
+
+
 def groups_by_ids(db: Session, ids: list[int]):
     return db.scalars(select(Group).where(Group.id.in_(ids or [-1])).order_by(Group.name)).all()
 
@@ -187,8 +200,8 @@ def can_view_student(db: Session, user: User, student: Student) -> bool:
         return True
     if user.role == "dean":
         return user.faculty_id is None or student.faculty_id == user.faculty_id
-    if user.role == "teacher":
-        return bool(user.employee_id) and student.group_id in teacher_group_ids(db, user.employee_id)
+    if user.role in ("teacher", "tutor"):
+        return student.group_id in staff_group_ids(db, user)
     if user.role == "student":
         return user.student_id == student.id
     return False
@@ -199,8 +212,8 @@ def can_view_group(db: Session, user: User, group: Group) -> bool:
         return True
     if user.role == "dean":
         return user.faculty_id is None or group.faculty_id == user.faculty_id
-    if user.role == "teacher":
-        return bool(user.employee_id) and group.id in teacher_group_ids(db, user.employee_id)
+    if user.role in ("teacher", "tutor"):
+        return group.id in staff_group_ids(db, user)
     return False
 
 
@@ -223,3 +236,88 @@ def find_employee(db: Session, *, login: str = "", employee_id_number: str = "",
     return None
 
 
+
+
+# ---------- kontrakt ----------
+
+def contract_for(db: Session, student_id: int) -> Contract | None:
+    return db.scalar(select(Contract).where(Contract.student_id == student_id).order_by(Contract.education_year.desc()))
+
+
+# ---------- statistika ----------
+
+def weekly_absence(db: Session, settings: Settings, *, faculty_id: int | None = None, group_id: int | None = None,
+                   weeks: int = 12, today: date | None = None) -> list[tuple[date, float]]:
+    """Oxirgi N hafta bo'yicha jami qoldirilgan soatlar: [(hafta_boshi, soat), ...]"""
+    today = today or date.today()
+    first, _ = week_bounds(today - timedelta(weeks=weeks - 1))
+    q = select(Attendance.lesson_date, func.sum(hours_expr(settings))).where(Attendance.lesson_date >= first)
+    if faculty_id or group_id:
+        q = q.join(Student, Student.id == Attendance.student_id)
+        if faculty_id:
+            q = q.where(Student.faculty_id == faculty_id)
+        if group_id:
+            q = q.where(Student.group_id == group_id)
+    buckets: dict[date, float] = {first + timedelta(weeks=i): 0.0 for i in range(weeks)}
+    for d, h in db.execute(q.group_by(Attendance.lesson_date)):
+        wk, _ = week_bounds(d)
+        if wk in buckets:
+            buckets[wk] += float(h or 0)
+    return sorted(buckets.items())
+
+
+def top_subjects(db: Session, settings: Settings, *, faculty_id: int | None = None, group_id: int | None = None,
+                 limit: int = 10):
+    q = (select(Subject.name, func.sum(hours_expr(settings)).label("h"))
+         .join(Subject, Subject.id == Attendance.subject_id).where(period_filter(settings)))
+    if faculty_id or group_id:
+        q = q.join(Student, Student.id == Attendance.student_id)
+        if faculty_id:
+            q = q.where(Student.faculty_id == faculty_id)
+        if group_id:
+            q = q.where(Student.group_id == group_id)
+    return db.execute(q.group_by(Subject.name).order_by(func.sum(hours_expr(settings)).desc()).limit(limit)).all()
+
+
+@dataclass
+class RatingRow:
+    id: int
+    name: str
+    students: int
+    avg_hours: float
+    critical: int
+    avg_gpa: float | None
+
+
+def rating(db: Session, settings: Settings, by: str = "group", faculty_id: int | None = None) -> list[RatingRow]:
+    """Guruh yoki fakultetlar reytingi: o'rtacha qoldirilgan soat (kam = yaxshi) va o'rtacha GPA."""
+    rows = students_with_hours(db, settings, faculty_id=faculty_id)
+    agg: dict[int, dict] = {}
+    for r in rows:
+        key = r.student.group_id if by == "group" else r.student.faculty_id
+        if not key:
+            continue
+        a = agg.setdefault(key, {"n": 0, "h": 0.0, "c": 0, "g": [], })
+        a["n"] += 1
+        a["h"] += r.counted
+        a["c"] += int(r.counted >= settings.critical_threshold)
+        if r.student.avg_gpa is not None:
+            a["g"].append(r.student.avg_gpa)
+    model = Group if by == "group" else Faculty
+    names = {o.id: o.name for o in db.scalars(select(model).where(model.id.in_(list(agg) or [-1])))}
+    out = [RatingRow(k, names.get(k, str(k)), a["n"], a["h"] / a["n"], a["c"],
+                     round(sum(a["g"]) / len(a["g"]), 2) if a["g"] else None) for k, a in agg.items()]
+    return sorted(out, key=lambda r: (r.avg_hours, -(r.avg_gpa or 0)))
+
+
+def week_absence_by_student(db: Session, settings: Settings, start: date, end: date,
+                            group_ids: list[int] | None = None, faculty_id: int | None = None, limit: int = 20):
+    """Berilgan hafta ichida eng ko'p dars qoldirganlar."""
+    h = func.sum(hours_expr(settings))
+    q = (select(Student, h).join(Attendance, Attendance.student_id == Student.id)
+         .where(Attendance.lesson_date.between(start, end)))
+    if group_ids is not None:
+        q = q.where(Student.group_id.in_(group_ids or [-1]))
+    if faculty_id:
+        q = q.where(Student.faculty_id == faculty_id)
+    return [(s, float(x)) for s, x in db.execute(q.group_by(Student.id).having(h > 0).order_by(h.desc()).limit(limit))]

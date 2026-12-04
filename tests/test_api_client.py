@@ -22,6 +22,9 @@ def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"success": True, "data": {"token": "abc"}})
     if request.url.path == "/rest/v1/account/me":
         return httpx.Response(200, json={"success": True, "data": {"id": 1, "full_name": "Talaba 1", "student_id_number": "301"}})
+    if request.url.path == "/rest/v1/data/employee-list" and request.url.params.get("type") == "tutor":
+        items = [{"id": 9, "full_name": "Kurator", "tutorGroups": [{"id": 7, "name": "G-1"}, {"id": 8, "name": "G-2"}]}]
+        return httpx.Response(200, json={"success": True, "data": {"items": items, "pagination": {"pageCount": 1}}})
     return httpx.Response(404)
 
 
@@ -44,3 +47,11 @@ def test_attendance_mapping():
 def test_student_login():
     p = make().student_login("301", "x")
     assert p.hemis_id == 1 and p.full_name == "Talaba 1"
+
+
+def test_tutor_groups_mapping():
+    assert [(t.employee_id, t.group_id) for t in make().tutor_groups()] == [(9, 7), (9, 8)]
+
+
+def test_missing_optional_endpoint_is_skipped():
+    assert list(make().contracts()) == []
