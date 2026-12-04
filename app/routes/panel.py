@@ -1,14 +1,11 @@
 """Dekanat dashboardi (/dean/panel): bir qarashda butun fakultet holati.
 
-Dizayn: to'q fon, orqasida rasm, ustida yarim shaffof kartochkalar.
-Orqa fon rasmini almashtirish: app/static/panel-bg.jpg faylini qo'ying
-(masalan, universitet binosi fotosurati). Fayl bo'lmasa, gradient ishlatiladi.
+Umumiy dizayn base.html va static/style.css da (orqa fon va shisha panellar).
 """
 from __future__ import annotations
 
 import math
 from datetime import date
-from pathlib import Path
 
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import func, or_, select
@@ -24,7 +21,6 @@ from app.web import render
 
 router = APIRouter()
 deanish = require_roles("dean", "admin")
-BG = Path(__file__).resolve().parent.parent / "static" / "panel-bg.jpg"
 
 
 def _ring(parts: list[tuple[str, float, str]], r: float = 52, width: float = 12):
@@ -128,6 +124,6 @@ def dean_panel(request: Request, faculty: int | None = None, user: User = Depend
         tickets=tickets, ticket_types={k: t.title for k, t in BY_CODE.items()}, ticket_status=STATUS,
         announcements=db.scalars(aq).all(), exams=db.scalars(eq).all(),
         faculties=faculties if not (user.role == "dean" and user.faculty_id) else [],
-        fac=fac, fac_name=fac_obj.name if fac_obj else "Barcha fakultetlar", has_bg=BG.exists(),
+        fac=fac, fac_name=fac_obj.name if fac_obj else "Barcha fakultetlar",
         today=date.today(), last_sync=db.scalar(select(SyncLog).where(SyncLog.ok.is_(True)).order_by(SyncLog.id.desc())),
     )

@@ -4,30 +4,76 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}{{ settings.app_name }}{% endblock %}</title>
 <link rel="stylesheet" href="/static/style.css">
+{% block head %}{% endblock %}
+<script>
+/* Yon menyu holati va shaffoflik foizi brauzerda eslab qolinadi */
+(function(){try{var d=document.documentElement,a=localStorage.getItem('hp_alpha'),c=localStorage.getItem('hp_side');
+if(a)d.style.setProperty('--glass-a',(a/100).toFixed(2));if(c==='mini')d.classList.add('side-mini');}catch(e){}})();
+</script>
 </head>
-<body>
-<header class="top"><div class="in">
-  <a class="brand" href="/">{{ settings.app_name }}<small>{{ settings.university_name }}</small></a>
-  <nav class="menu">
-  {% if user %}
-    {% if user.role == 'student' %}<a href="/me">Mening sahifam</a>{% endif %}
-    {% if user.role in ('teacher','tutor') %}<a href="/teacher">Guruhlarim</a>{% endif %}
-    {% if user.role in ('tutor','dean','admin') %}<a href="/anketa">Anketalar</a>{% endif %}
-    {% if user.role != 'teacher' %}<a href="/arizalar">Arizalar</a>{% endif %}
-    {% if user.role in ('teacher','tutor') %}<a href="/qr">QR-davomat</a>{% endif %}
-    <a href="/imtihonlar">Imtihonlar</a><a href="/elonlar">E'lonlar</a>
-    {% if user.role in ('student','dean','admin') %}<a href="/sorovnoma">So'rovnoma</a>{% elif user.role in ('teacher','tutor') %}<a href="/sorovnoma">Baholarim</a>{% endif %}
-    <a href="/xonalar">Xonalar</a>
-    {% if user.role in ('dean','admin') %}<a href="/dean/panel">Panel</a><a href="/dean">Dekanat</a><a href="/dean/stats">Grafiklar</a><a href="/dean/rating">Reyting</a><a href="/dean/ozlashtirish">O'zlashtirish</a>{% endif %}
-    {% if user.role == 'admin' %}<a href="/admin">Boshqaruv</a>{% endif %}
-  {% endif %}
-  </nav>
-  {% if user %}
-  <div class="who">{{ user.full_name }} · {{ {'student':'Talaba','teacher':"O'qituvchi",'tutor':'Kurator','dean':'Dekanat','admin':'Admin'}[user.role] }}
-    <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm">Chiqish</button></form>
+<body class="{% if user %}has-side{% else %}no-side{% endif %}{% block bodyclass %}{% endblock %}">
+<div class="bg{% if has_custom_bg %} custom{% endif %}" aria-hidden="true"></div>
+
+{% if user %}
+<button class="side-open glass" type="button" aria-label="Menyuni ochish" onclick="hpShow(true)">{{ icon('menu', 20) }}</button>
+<div class="side-scrim" onclick="hpShow(false)"></div>
+<aside class="side glass" id="side">
+  <div class="side-head">
+    <a class="side-brand" href="/" title="{{ settings.app_name }}"><span class="logo">H</span>
+      <span class="txt">{{ settings.app_name }}<small>{{ settings.university_name }}</small></span></a>
+    <button class="side-tg" type="button" aria-label="Menyuni yig'ish yoki yoyish" title="Menyuni yig'ish" onclick="hpToggleSide()">{{ icon('panel', 18) }}</button>
   </div>
-  {% endif %}
-</div></header>
+
+  <form class="side-search" role="search" action="{{ '/dean' if user.role in ('dean','admin') else '' }}" method="get" onsubmit="return hpSearch(this)">
+    {{ icon('search', 16) }}
+    <input name="q" placeholder="{{ 'Talaba, ID yoki menyu…' if user.role in ('dean','admin') else 'Menyudan qidirish…' }}" aria-label="Qidirish" oninput="hpFilter(this.value)" autocomplete="off">
+    {% if user.role in ('dean','admin') %}<input type="hidden" name="min_hours" value="0">{% endif %}
+    <kbd>/</kbd>
+  </form>
+
+  <nav class="side-nav" aria-label="Asosiy menyu">
+    {% for sec in nav %}{% if sec.items %}
+    <div class="side-sec">
+      <div class="side-title">{{ sec.title }}</div>
+      {% for it in sec.items %}
+        {% if it.children %}
+        {% set open = path in it.children|map(attribute='href')|list %}
+        <details class="side-grp" {% if open %}open{% endif %}>
+          <summary class="side-a{% if open %} in{% endif %}" title="{{ it.label }}">{{ icon(it.icon) }}<span class="lb">{{ it.label }}</span><span class="chev">{{ icon('chevron', 14) }}</span></summary>
+          <div class="side-sub">
+          {% for ch in it.children %}
+            <a class="side-a sub{% if path == ch.href %} on{% endif %}" href="{{ ch.href }}" title="{{ ch.label }}"><i class="dot"></i><span class="lb">{{ ch.label }}</span></a>
+          {% endfor %}
+          </div>
+        </details>
+        {% else %}
+        <a class="side-a{% if path == it.href %} on{% endif %}" href="{{ it.href }}" title="{{ it.label }}">{{ icon(it.icon) }}<span class="lb">{{ it.label }}</span>{% if it.badge %}<span class="cnt">{{ it.badge }}</span>{% endif %}</a>
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}{% endfor %}
+  </nav>
+
+  <div class="side-acc">
+    <details class="acc">
+      <summary class="acc-btn" title="{{ user.full_name }}">
+        <span class="av">{{ user.full_name[:1] }}</span>
+        <span class="lb"><b>{{ user.full_name }}</b><small>{{ role_name }}</small></span>
+        <span class="chev">{{ icon('chevron', 14) }}</span>
+      </summary>
+      <div class="acc-pop glass">
+        <div class="acc-who"><span class="av lg">{{ user.full_name[:1] }}</span><span><b>{{ user.full_name }}</b><small>{{ role_name }}</small></span></div>
+        <label class="acc-row" for="hp-alpha">{{ icon('drop', 16) }} Shaffoflik <output id="hp-alpha-v">55%</output></label>
+        <input id="hp-alpha" type="range" min="15" max="90" step="5" value="55" oninput="hpAlpha(this.value)">
+        <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="acc-row out">{{ icon('logout', 16) }} Chiqish</button></form>
+      </div>
+    </details>
+  </div>
+</aside>
+{% endif %}
+
+<div class="page">
 <main>
 {% if settings.hemis_mode == 'mock' %}<div class="alert info">Demo rejim: ma'lumotlar sinov uchun yaratilgan, haqiqiy HEMIS emas.</div>{% endif %}
 {% block content %}{% endblock %}
@@ -38,5 +84,39 @@
   Hisoblash: {{ 'joriy semestr' if settings.absence_period == 'semester' else "joriy o'quv yili" }},
   {{ 'sababli + sababsiz' if settings.count_excused_absences else 'faqat sababsiz' }} soatlar.
 </footer>
+</div>
+
+<script>
+{
+  const d = document.documentElement;
+  const store = (k, v) => { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+  const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  window.hpShow = on => d.classList.toggle('side-show', on);
+  window.hpToggleSide = () => { const m = d.classList.toggle('side-mini'); store('hp_side', m ? 'mini' : 'full'); };
+  window.hpAlpha = v => { d.style.setProperty('--glass-a', (v / 100).toFixed(2)); const o = document.getElementById('hp-alpha-v'); if (o) o.textContent = v + '%'; store('hp_alpha', v); };
+  window.hpFilter = q => {
+    q = q.trim().toLowerCase();
+    document.querySelectorAll('.side-nav .side-a').forEach(a => {
+      const hit = !q || a.textContent.toLowerCase().includes(q);
+      a.classList.toggle('hide', !hit);
+      if (q && hit) { const g = a.closest('details'); if (g) g.open = true; }
+    });
+  };
+  window.hpSearch = f => {
+    const v = f.q.value.trim();
+    const first = [...document.querySelectorAll('.side-nav a.side-a:not(.hide)')];
+    if (!f.getAttribute('action')) { if (first[0]) location.href = first[0].href; return false; }
+    if (first.length && v && first.length < document.querySelectorAll('.side-nav a.side-a').length && /^[^0-9]+$/.test(v) && first.length <= 2) { location.href = first[0].href; return false; }
+    return !!v;
+  };
+  const a = read('hp_alpha'); const r = document.getElementById('hp-alpha');
+  if (r && a) { r.value = a; document.getElementById('hp-alpha-v').textContent = a + '%'; }
+  document.addEventListener('keydown', e => {
+    if (e.key === '/' && !/input|textarea|select/i.test(document.activeElement.tagName)) { const i = document.querySelector('.side-search input[name=q]'); if (i) { e.preventDefault(); if (d.classList.contains('side-mini')) hpToggleSide(); i.focus(); } }
+    if (e.key === 'Escape') hpShow(false);
+  });
+  document.addEventListener('click', e => { const acc = document.querySelector('details.acc[open]'); if (acc && !acc.contains(e.target)) acc.open = false; });
+}
+</script>
 </body>
 </html>

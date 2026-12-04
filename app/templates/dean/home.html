@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Dekanat paneli</h1>
-<p class="sub">Davomat bo'yicha umumiy holat{% if user.role == 'dean' and user.faculty_id %} (o'z fakultetingiz){% endif %}. <a href="/dean/stats">Grafiklar</a> · <a href="/dean/rating">Reyting</a></p>
+<h1>Talabalar</h1>
+<p class="sub">Davomat bo'yicha umumiy holat{% if user.role == 'dean' and user.faculty_id %} (o'z fakultetingiz){% endif %}.</p>
 <div class="grid">
   <div class="stat"><div class="n">{{ summary.total }}</div><div class="l">Jami talabalar</div></div>
   <div class="stat danger"><div class="n">{{ summary.critical }}</div><div class="l">{{ crit }}+ soat qoldirgan</div></div>

@@ -138,18 +138,20 @@ tests/               Testlar (pytest)
 docs/HEMIS_API.md    HEMIS API bo'yicha eslatmalar
 ```
 
-## Dekanat paneli (dashboard)
+## Dizayn va dekanat paneli
 
-Dekanat va admin tizimga kirganda `/dean/panel` sahifasi ochiladi: to'q fonli, "shisha" kartochkali umumiy ko'rinish.
+Butun sayt bitta uslubda: orqa fonda rasm (tepadan ko'rilgan qorli o'rmon), ustida yarim shaffof "shisha" panellar.
 
-* Yuqorida: jami talabalar, 74+ soat qoldirganlar, shu hafta qoldirilgan soatlar (12 haftalik mini-grafik bilan), o'rtacha o'zlashtirish.
-* Davomat holati (aylana diagramma), haftalik qoldirilgan soatlar (ustunli grafik, jadval ko'rinishi ham bor).
-* Xavf ostidagi guruhlar, kafedralar top-5, 74+ soat qoldirgan talabalar.
-* O'ng tomonda: ochiq arizalar, oxirgi e'lonlar; pastda yaqin imtihonlar va kontrakt qarzdorligi.
-* Fakultet dekani faqat o'z fakultetini ko'radi; admin fakultetni tanlay oladi.
+* **Yon menyu (chapda):** rolga qarab bo'limlar, qidiruv (`/` tugmasi), "Tahlil" ichida Grafiklar, Reyting, O'zlashtirish.
+  Arizalar va 74+ soat qoldirganlar soni menyu yonida ko'rinadi. Menyuni faqat belgilar holatiga yig'ish mumkin (eslab qolinadi). Telefonda menyu tugma orqali ochiladi.
+* **Akkaunt kartochkasi (pastda):** ism, rol, **shaffoflik foizi** (15–90%, har foydalanuvchi o'zi tanlaydi) va chiqish.
+* **Dekanat paneli** (`/dean/panel`, dekanat va admin kirganda birinchi ochiladi): jami talabalar, 74+ soat qoldirganlar,
+  shu hafta qoldirilgan soatlar, o'rtacha o'zlashtirish, davomat holati diagrammasi, haftalik grafik, xavf ostidagi guruhlar,
+  kafedralar top-5, ochiq arizalar, e'lonlar, yaqin imtihonlar, kontrakt qarzdorligi.
 
-**Orqa fon rasmi:** standart holatda chizilgan universitet binosi (`app/static/panel-bg.svg`) turadi. `app/static/panel-bg.jpg` faylini qo'ysangiz (masalan, universitet binosining haqiqiy surati), o'sha ishlatiladi.
-Fayllar: `app/routes/panel.py`, `app/templates/dean/panel.html`, `app/static/panel.css`.
+**Orqa fon rasmini almashtirish:** `app/static/bg.jpg` faylini qo'ying (masalan, universitet binosi surati) — avtomatik o'sha ishlatiladi.
+Standart rasm: `app/static/bg-forest.svg`. Ranglar va shaffoflik: `app/static/style.css` boshidagi o'zgaruvchilar.
+Menyu tarkibi: `app/nav.py`.
 
 ## Onlayn arizalar va murojaatlar
 
