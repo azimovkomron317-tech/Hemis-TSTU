@@ -101,7 +101,8 @@ main{width:100%;max-width:1320px;margin:0 auto;padding:22px 20px 10px;flex:1}
 footer{max-width:1320px;width:100%;margin:10px auto 0;padding:14px 20px 24px;color:var(--muted);font-size:12px}
 .side-open,.side-scrim{display:none}
 
-main>h1,main>.row h1,.pn-head h1,.login h1,main>.sub,.pn-head p,main>.row .sub,.login .sub,footer{text-shadow:0 1px 14px rgba(0,0,0,.75),0 0 2px rgba(0,0,0,.5)}
+main>h1,main>.row h1,.pn-head h1,.login h1,main>.sub,.pn-head p,main>.row .sub,.login .sub,footer{text-shadow:0 1px 3px rgba(0,0,0,.9),0 1px 16px rgba(0,0,0,.8)}
+main>.sub,.pn-head p,main>.row .sub,.login .sub,footer{color:#dfe6ea}
 h1{font-size:30px;line-height:1.15;letter-spacing:-.015em;margin:0 0 4px;font-weight:700}
 h2{font-size:16px;margin:0 0 12px;font-weight:600}
 .sub{color:var(--muted);margin:0 0 18px}
