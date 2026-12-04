@@ -1,0 +1,13 @@
+<table>
+  <tr><th>#</th><th>F.I.Sh.</th>{% if show_group %}<th>Guruh</th>{% endif %}<th class="hide-sm">Talaba ID</th>
+    <th class="num">Sababsiz</th><th class="num hide-sm">Sababli</th><th class="num">Hisoblangan</th><th></th></tr>
+  {% for r in rows %}
+  <tr><td>{{ loop.index }}</td><td><a href="/student/{{ r.student.id }}">{{ r.student.full_name }}</a></td>
+    {% if show_group %}<td>{% if r.student.group %}<a href="/group/{{ r.student.group.id }}">{{ r.student.group.name }}</a>{% endif %}</td>{% endif %}
+    <td class="hide-sm">{{ r.student.student_id_number }}</td>
+    <td class="num">{{ r.unexcused|h }}</td><td class="num hide-sm">{{ r.excused|h }}</td><td class="num"><b>{{ r.counted|h }}</b></td>
+    <td><span class="badge {{ lvl(r.counted) }}">{% if r.counted >= crit %}{{ crit }}+{% elif lvl(r.counted)=='ok' %}normal{% else %}ogohl.{% endif %}</span></td></tr>
+  {% else %}
+  <tr><td colspan="8" class="muted">Talaba topilmadi.</td></tr>
+  {% endfor %}
+</table>

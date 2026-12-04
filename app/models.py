@@ -1,0 +1,161 @@
+"""Ma'lumotlar bazasi jadvallari.
+
+HEMIS'dan keladigan jadvallar `hemis_id` (HEMIS'dagi ID) bilan saqlanadi.
+Portalning o'z jadvallari: User, AlertLog, SyncLog.
+"""
+from datetime import date, datetime
+
+from sqlalchemy import (
+    Boolean, Date, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint, func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+
+
+class Faculty(Base):
+    __tablename__ = "faculties"
+    id: Mapped[int] = mapped_column(primary_key=True)  # HEMIS department.id
+    name: Mapped[str] = mapped_column(String(255))
+
+
+class Group(Base):
+    __tablename__ = "groups"
+    id: Mapped[int] = mapped_column(primary_key=True)  # HEMIS group.id
+    name: Mapped[str] = mapped_column(String(100))
+    faculty_id: Mapped[int | None] = mapped_column(ForeignKey("faculties.id"), nullable=True)
+    faculty: Mapped[Faculty | None] = relationship()
+
+
+class Student(Base):
+    __tablename__ = "students"
+    id: Mapped[int] = mapped_column(primary_key=True)  # HEMIS student.id
+    student_id_number: Mapped[str] = mapped_column(String(50), index=True)
+    full_name: Mapped[str] = mapped_column(String(255))
+    group_id: Mapped[int | None] = mapped_column(ForeignKey("groups.id"), nullable=True, index=True)
+    faculty_id: Mapped[int | None] = mapped_column(ForeignKey("faculties.id"), nullable=True, index=True)
+    level: Mapped[str] = mapped_column(String(50), default="")
+    specialty: Mapped[str] = mapped_column(String(255), default="")
+    status: Mapped[str] = mapped_column(String(100), default="")
+    phone: Mapped[str] = mapped_column(String(50), default="")
+    group: Mapped[Group | None] = relationship()
+    faculty: Mapped[Faculty | None] = relationship()
+
+
+class Employee(Base):
+    __tablename__ = "employees"
+    id: Mapped[int] = mapped_column(primary_key=True)  # HEMIS employee.id
+    employee_id_number: Mapped[str] = mapped_column(String(50), default="", index=True)
+    full_name: Mapped[str] = mapped_column(String(255))
+    short_name: Mapped[str] = mapped_column(String(255), default="")
+    faculty_id: Mapped[int | None] = mapped_column(ForeignKey("faculties.id"), nullable=True)
+    position: Mapped[str] = mapped_column(String(255), default="")
+
+
+class Subject(Base):
+    __tablename__ = "subjects"
+    id: Mapped[int] = mapped_column(primary_key=True)  # HEMIS subject.id
+    name: Mapped[str] = mapped_column(String(255))
+
+
+class Attendance(Base):
+    """Bitta dars bo'yicha bitta talabaning qoldirgan soatlari."""
+
+    __tablename__ = "attendance"
+    __table_args__ = (UniqueConstraint("student_id", "subject_id", "lesson_date", "lesson_pair", name="uq_att"),)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    hemis_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    subject_id: Mapped[int | None] = mapped_column(ForeignKey("subjects.id"), nullable=True)
+    employee_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    group_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    lesson_date: Mapped[date] = mapped_column(Date, index=True)
+    lesson_pair: Mapped[str] = mapped_column(String(20), default="")
+    training_type: Mapped[str] = mapped_column(String(100), default="")
+    absent_on: Mapped[float] = mapped_column(Float, default=0)   # sababli soat
+    absent_off: Mapped[float] = mapped_column(Float, default=0)  # sababsiz soat
+    semester_code: Mapped[str] = mapped_column(String(20), default="", index=True)
+    semester_current: Mapped[bool] = mapped_column(Boolean, default=False)
+    education_year: Mapped[str] = mapped_column(String(20), default="", index=True)
+    education_year_current: Mapped[bool] = mapped_column(Boolean, default=False)
+    subject: Mapped[Subject | None] = relationship()
+
+
+class Grade(Base):
+    __tablename__ = "grades"
+    __table_args__ = (UniqueConstraint("student_id", "subject_id", "exam_type", "semester_code", name="uq_grade"),)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    subject_id: Mapped[int | None] = mapped_column(ForeignKey("subjects.id"), nullable=True)
+    exam_type: Mapped[str] = mapped_column(String(100), default="")
+    grade: Mapped[float] = mapped_column(Float, default=0)
+    max_grade: Mapped[float] = mapped_column(Float, default=100)
+    is_final: Mapped[bool] = mapped_column(Boolean, default=False)
+    semester_code: Mapped[str] = mapped_column(String(20), default="")
+    semester_name: Mapped[str] = mapped_column(String(50), default="")
+    subject: Mapped[Subject | None] = relationship()
+
+
+class ScheduleItem(Base):
+    __tablename__ = "schedule"
+    id: Mapped[int] = mapped_column(primary_key=True)  # HEMIS schedule.id
+    group_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    subject_id: Mapped[int | None] = mapped_column(ForeignKey("subjects.id"), nullable=True)
+    employee_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    employee_name: Mapped[str] = mapped_column(String(255), default="")
+    lesson_date: Mapped[date] = mapped_column(Date, index=True)
+    lesson_pair: Mapped[str] = mapped_column(String(20), default="")
+    start_time: Mapped[str] = mapped_column(String(10), default="")
+    end_time: Mapped[str] = mapped_column(String(10), default="")
+    auditorium: Mapped[str] = mapped_column(String(100), default="")
+    training_type: Mapped[str] = mapped_column(String(100), default="")
+    subject: Mapped[Subject | None] = relationship()
+
+
+ROLES = ("student", "teacher", "dean", "admin")
+
+
+class User(Base):
+    """Portal foydalanuvchisi. Birinchi kirishda avtomatik yaratiladi."""
+
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    login: Mapped[str] = mapped_column(String(100), unique=True)
+    full_name: Mapped[str] = mapped_column(String(255), default="")
+    role: Mapped[str] = mapped_column(String(20), default="student")
+    student_id: Mapped[int | None] = mapped_column(ForeignKey("students.id"), nullable=True)
+    employee_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"), nullable=True)
+    # Dekan uchun: faqat shu fakultet. None = hamma fakultet.
+    faculty_id: Mapped[int | None] = mapped_column(ForeignKey("faculties.id"), nullable=True)
+    telegram_chat_id: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    telegram_link_token: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    student: Mapped[Student | None] = relationship()
+    employee: Mapped[Employee | None] = relationship()
+
+
+class AlertLog(Base):
+    """Qaysi talabaga qaysi chegara bo'yicha xabar yuborilgani (takror yubormaslik uchun)."""
+
+    __tablename__ = "alert_log"
+    __table_args__ = (UniqueConstraint("student_id", "threshold", "period_key", name="uq_alert"),)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"), index=True)
+    threshold: Mapped[int] = mapped_column(Integer)
+    period_key: Mapped[str] = mapped_column(String(40))
+    hours: Mapped[float] = mapped_column(Float)
+    delivered: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class SyncLog(Base):
+    __tablename__ = "sync_log"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    ok: Mapped[bool] = mapped_column(Boolean, default=False)
+    source: Mapped[str] = mapped_column(String(20), default="")
+    stats: Mapped[str] = mapped_column(String(2000), default="")
+    error: Mapped[str] = mapped_column(String(4000), default="")

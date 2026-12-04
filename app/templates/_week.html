@@ -1,0 +1,18 @@
+<div class="row" style="justify-content:space-between;margin-bottom:10px">
+  <h2 style="margin:0">Dars jadvali · {{ week_start|d }} – {{ week_end|d }}</h2>
+  <div class="row">
+    <a class="btn ghost sm" href="?week={{ week-1 }}">← Oldingi</a>
+    {% if week != 0 %}<a class="btn ghost sm" href="?week=0">Shu hafta</a>{% endif %}
+    <a class="btn ghost sm" href="?week={{ week+1 }}">Keyingi →</a>
+  </div>
+</div>
+{% if schedule %}
+<table>
+  <tr><th>Kun</th><th>Vaqt</th><th>Fan</th><th class="hide-sm">Turi</th><th>{{ col_label|default("O'qituvchi") }}</th><th class="hide-sm">Xona</th></tr>
+  {% for it in schedule %}
+  <tr><td>{{ weekday(it.lesson_date) }}, {{ it.lesson_date|d }}</td><td>{{ it.start_time }}–{{ it.end_time }}</td>
+    <td>{{ it.subject.name if it.subject else '' }}</td><td class="hide-sm">{{ it.training_type }}</td>
+    <td>{% if col_label %}{{ group_names.get(it.group_id, '') }}{% else %}{{ it.employee_name }}{% endif %}</td><td class="hide-sm">{{ it.auditorium }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p class="muted">Bu haftada dars yo'q yoki jadval hali yuklanmagan.</p>{% endif %}

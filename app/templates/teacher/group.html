@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ group.name }}</h1>
+<p class="sub">{{ group.faculty.name if group.faculty else '' }} · {{ rows|length }} talaba</p>
+<div class="card">{% with show_group=false %}{% include "_students_table.html" %}{% endwith %}</div>
+{% endblock %}

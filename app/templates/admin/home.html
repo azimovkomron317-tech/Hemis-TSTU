@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Boshqaruv</h1>
+<p class="sub">HEMIS manbasi: <b>{{ 'Demo (mock)' if settings.hemis_mode == 'mock' else settings.hemis_employee_url }}</b> · har {{ settings.sync_interval_minutes }} daqiqada yangilanadi</p>
+<div class="grid">
+  <div class="stat"><div class="n">{{ counts.students }}</div><div class="l">Talabalar</div></div>
+  <div class="stat"><div class="n">{{ counts.employees }}</div><div class="l">Xodimlar</div></div>
+  <div class="stat"><div class="n">{{ counts.groups }}</div><div class="l">Guruhlar</div></div>
+  <div class="stat"><div class="n">{{ counts.alerts }}</div><div class="l">Yuborilgan ogohlantirishlar</div></div>
+</div>
+<div class="card">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Sinxronlash tarixi</h2>
+    <form method="post" action="/admin/sync"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm">Hozir yangilash</button></form></div>
+  <table style="margin-top:10px"><tr><th>Boshlandi</th><th>Davomiyligi</th><th>Holat</th><th>Natija</th></tr>
+  {% for l in logs %}
+    <tr><td>{{ l.started_at.strftime('%d.%m %H:%M:%S') }}</td><td>{% if l.finished_at %}{{ (l.finished_at - l.started_at).seconds }} s{% endif %}</td>
+    <td>{% if l.ok %}<span class="badge ok">OK</span>{% else %}<span class="badge danger">Xato</span>{% endif %}</td>
+    <td class="muted" style="font-size:13px">{% if l.ok %}{% for k, v in l.stats_dict.items() %}{{ k }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}{% else %}{{ l.error }}{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Hali sinxronlanmagan.</td></tr>{% endfor %}
+  </table>
+</div>
+<div class="card">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Foydalanuvchilar</h2>
+  <form method="get" class="row"><input name="q" value="{{ q }}" placeholder="Qidirish"><button class="btn ghost sm">Izlash</button></form></div>
+  <p class="muted">Foydalanuvchilar birinchi kirishda avtomatik yaratiladi. Bu yerda rol, fakultet (dekan uchun) va HEMIS xodim ID ni o'zgartirasiz.</p>
+  <table><tr><th>F.I.Sh.</th><th>Login</th><th>Rol</th><th>Fakultet</th><th>Xodim ID</th><th>Faol</th><th></th></tr>
+  {% for u in users %}
+  <tr><form method="post" action="/admin/users/{{ u.id }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <td>{{ u.full_name }}{% if u.telegram_chat_id %} <span class="badge ok">TG</span>{% endif %}</td><td class="muted">{{ u.login }}</td>
+    <td><select name="role">{% for r in roles %}<option {% if r == u.role %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></td>
+    <td><select name="faculty_id"><option value="">Hammasi</option>{% for x in faculties %}<option value="{{ x.id }}" {% if u.faculty_id == x.id %}selected{% endif %}>{{ x.name }}</option>{% endfor %}</select></td>
+    <td><input name="employee_id" value="{{ u.employee_id or '' }}" size="6"></td>
+    <td><input type="checkbox" name="is_active" value="1" {% if u.is_active %}checked{% endif %}></td>
+    <td><button class="btn sm">Saqlash</button></td></form></tr>
+  {% endfor %}
+  </table>
+</div>
+{% endblock %}

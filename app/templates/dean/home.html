@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Dekanat paneli</h1>
+<p class="sub">Davomat bo'yicha umumiy holat{% if user.role == 'dean' and user.faculty_id %} (o'z fakultetingiz){% endif %}.</p>
+<div class="grid">
+  <div class="stat"><div class="n">{{ summary.total }}</div><div class="l">Jami talabalar</div></div>
+  <div class="stat danger"><div class="n">{{ summary.critical }}</div><div class="l">{{ crit }}+ soat qoldirgan</div></div>
+  {% if thresholds|length > 1 %}<div class="stat warn"><div class="n">{{ summary.warn }}</div><div class="l">{{ thresholds[-2] }}–{{ crit }} soat</div></div>{% endif %}
+  {% if thresholds|length > 2 %}<div class="stat notice"><div class="n">{{ summary.notice }}</div><div class="l">{{ thresholds[0] }}–{{ thresholds[-2] }} soat</div></div>{% endif %}
+</div>
+<div class="card">
+  <form class="filters" method="get">
+    {% if not (user.role == 'dean' and user.faculty_id) %}
+    <label>Fakultet<br><select name="faculty" onchange="this.form.submit()"><option value="">Hammasi</option>
+      {% for x in faculties %}<option value="{{ x.id }}" {% if f.faculty == x.id %}selected{% endif %}>{{ x.name }}</option>{% endfor %}</select></label>
+    {% endif %}
+    <label>Guruh<br><select name="group"><option value="">Hammasi</option>
+      {% for x in groups %}<option value="{{ x.id }}" {% if f.group == x.id %}selected{% endif %}>{{ x.name }}</option>{% endfor %}</select></label>
+    <label>Kamida (soat)<br><select name="min_hours">
+      {% for t in thresholds|reverse %}<option value="{{ t }}" {% if f.min_hours == t|string %}selected{% endif %}>{{ t }}+</option>{% endfor %}
+      <option value="0" {% if f.min_hours == '0' %}selected{% endif %}>Hammasi</option></select></label>
+    <label>Qidirish<br><input name="q" value="{{ f.q }}" placeholder="F.I.Sh. yoki ID"></label>
+    <button class="btn">Ko'rsatish</button>
+    <a class="btn ghost" href="/dean/export.csv?faculty={{ f.faculty or '' }}&group={{ f.group or '' }}&min_hours={{ f.min_hours }}&q={{ f.q|urlencode }}">Excel (CSV)</a>
+  </form>
+</div>
+<div class="card">
+  <p class="muted">{{ total_rows }} ta talaba{% if total_rows > rows|length %}, birinchi {{ rows|length }} tasi ko'rsatildi{% endif %}.</p>
+  {% with show_group=true %}{% include "_students_table.html" %}{% endwith %}
+</div>
+{% endblock %}

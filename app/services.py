@@ -1,0 +1,225 @@
+"""Hisob-kitoblar: qoldirilgan soatlar, qarzdorliklar, ruxsat doirasi."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.config import Settings
+from app.models import Attendance, Employee, Grade, Group, ScheduleItem, Student, Subject, User
+
+
+def hours_expr(settings: Settings):
+    if settings.count_excused_absences:
+        return Attendance.absent_off + Attendance.absent_on
+    return Attendance.absent_off
+
+
+def period_filter(settings: Settings):
+    if settings.absence_period == "education_year":
+        return Attendance.education_year_current.is_(True)
+    return Attendance.semester_current.is_(True)
+
+
+def period_key(db: Session, settings: Settings) -> str:
+    """Ogohlantirishlar qaysi davr uchun yuborilganini ajratish kaliti (masalan 'semester:2026-13')."""
+    row = db.execute(
+        select(Attendance.education_year, Attendance.semester_code).where(period_filter(settings)).limit(1)
+    ).first()
+    if not row:
+        return f"{settings.absence_period}:-"
+    if settings.absence_period == "education_year":
+        return f"year:{row[0]}"
+    return f"semester:{row[0]}-{row[1]}"
+
+
+def level_for(hours: float, settings: Settings) -> int:
+    """0 = normal, 1.. = nechanchi chegaradan o'tgan."""
+    lvl = 0
+    for i, t in enumerate(settings.thresholds, start=1):
+        if hours >= t:
+            lvl = i
+    return lvl
+
+
+def level_class(hours: float, settings: Settings) -> str:
+    th = settings.thresholds
+    if hours >= th[-1]:
+        return "danger"
+    if len(th) > 1 and hours >= th[-2]:
+        return "warn"
+    if hours >= th[0]:
+        return "notice"
+    return "ok"
+
+
+@dataclass
+class StudentHours:
+    student: Student
+    unexcused: float
+    excused: float
+    counted: float
+
+
+def student_hours_query(settings: Settings):
+    """Har talaba uchun (student_id, sababsiz, sababli, hisoblanadigan) jamlanma subquery."""
+    return (
+        select(
+            Attendance.student_id.label("student_id"),
+            func.coalesce(func.sum(Attendance.absent_off), 0).label("unexcused"),
+            func.coalesce(func.sum(Attendance.absent_on), 0).label("excused"),
+            func.coalesce(func.sum(hours_expr(settings)), 0).label("counted"),
+        )
+        .where(period_filter(settings))
+        .group_by(Attendance.student_id)
+        .subquery()
+    )
+
+
+def students_with_hours(
+    db: Session, settings: Settings, *, faculty_id: int | None = None, group_ids: list[int] | None = None,
+    group_id: int | None = None, min_hours: float | None = None, search: str = "", limit: int | None = None,
+) -> list[StudentHours]:
+    sq = student_hours_query(settings)
+    counted = func.coalesce(sq.c.counted, 0)
+    q = (
+        select(Student, func.coalesce(sq.c.unexcused, 0), func.coalesce(sq.c.excused, 0), counted)
+        .outerjoin(sq, sq.c.student_id == Student.id)
+    )
+    if faculty_id:
+        q = q.where(Student.faculty_id == faculty_id)
+    if group_ids is not None:
+        q = q.where(Student.group_id.in_(group_ids or [-1]))
+    if group_id:
+        q = q.where(Student.group_id == group_id)
+    if min_hours is not None:
+        q = q.where(counted >= min_hours)
+    if search:
+        like = f"%{search.strip()}%"
+        q = q.where((Student.full_name.ilike(like)) | (Student.student_id_number.ilike(like)))
+    q = q.order_by(counted.desc(), Student.full_name)
+    if limit:
+        q = q.limit(limit)
+    return [StudentHours(s, float(u), float(e), float(c)) for s, u, e, c in db.execute(q)]
+
+
+def hours_for_student(db: Session, settings: Settings, student_id: int) -> StudentHours | None:
+    s = db.get(Student, student_id)
+    if not s:
+        return None
+    row = db.execute(
+        select(
+            func.coalesce(func.sum(Attendance.absent_off), 0),
+            func.coalesce(func.sum(Attendance.absent_on), 0),
+            func.coalesce(func.sum(hours_expr(settings)), 0),
+        ).where(Attendance.student_id == student_id, period_filter(settings))
+    ).one()
+    return StudentHours(s, float(row[0]), float(row[1]), float(row[2]))
+
+
+def hours_by_subject(db: Session, settings: Settings, student_id: int):
+    return db.execute(
+        select(Subject.name, func.sum(Attendance.absent_off), func.sum(Attendance.absent_on))
+        .join(Subject, Subject.id == Attendance.subject_id, isouter=True)
+        .where(Attendance.student_id == student_id, period_filter(settings))
+        .group_by(Subject.name)
+        .order_by(func.sum(Attendance.absent_off).desc())
+    ).all()
+
+
+def absences(db: Session, settings: Settings, student_id: int, limit: int = 200):
+    return db.scalars(
+        select(Attendance).where(Attendance.student_id == student_id, period_filter(settings))
+        .order_by(Attendance.lesson_date.desc()).limit(limit)
+    ).all()
+
+
+def grades_for(db: Session, student_id: int):
+    return db.scalars(select(Grade).where(Grade.student_id == student_id).order_by(Grade.subject_id, Grade.exam_type)).all()
+
+
+def debts_for(db: Session, settings: Settings, student_id: int):
+    """Qarzdorlik: yakuniy nazorat bahosi o'tish bahosidan past bo'lgan fanlar (100 ballik shkalaga keltirilgan)."""
+    out = []
+    for g in db.scalars(select(Grade).where(Grade.student_id == student_id, Grade.is_final.is_(True))):
+        pct = g.grade / g.max_grade * 100 if g.max_grade else g.grade
+        if pct < settings.pass_grade:
+            out.append(g)
+    return out
+
+
+def week_bounds(day: date) -> tuple[date, date]:
+    start = day - timedelta(days=day.weekday())
+    return start, start + timedelta(days=6)
+
+
+def schedule_for_group(db: Session, group_id: int, start: date, end: date):
+    return db.scalars(
+        select(ScheduleItem).where(ScheduleItem.group_id == group_id, ScheduleItem.lesson_date.between(start, end))
+        .order_by(ScheduleItem.lesson_date, ScheduleItem.start_time)
+    ).all()
+
+
+def schedule_for_teacher(db: Session, employee_id: int, start: date, end: date):
+    return db.scalars(
+        select(ScheduleItem).where(ScheduleItem.employee_id == employee_id, ScheduleItem.lesson_date.between(start, end))
+        .order_by(ScheduleItem.lesson_date, ScheduleItem.start_time)
+    ).all()
+
+
+def teacher_group_ids(db: Session, employee_id: int) -> list[int]:
+    """O'qituvchi dars beradigan guruhlar (dars jadvali va davomat bo'yicha)."""
+    a = set(db.scalars(select(ScheduleItem.group_id).where(ScheduleItem.employee_id == employee_id).distinct()))
+    b = set(db.scalars(select(Attendance.group_id).where(Attendance.employee_id == employee_id).distinct()))
+    return sorted(g for g in a | b if g)
+
+
+def groups_by_ids(db: Session, ids: list[int]):
+    return db.scalars(select(Group).where(Group.id.in_(ids or [-1])).order_by(Group.name)).all()
+
+
+# ---------- ruxsatlar ----------
+
+def can_view_student(db: Session, user: User, student: Student) -> bool:
+    if user.role == "admin":
+        return True
+    if user.role == "dean":
+        return user.faculty_id is None or student.faculty_id == user.faculty_id
+    if user.role == "teacher":
+        return bool(user.employee_id) and student.group_id in teacher_group_ids(db, user.employee_id)
+    if user.role == "student":
+        return user.student_id == student.id
+    return False
+
+
+def can_view_group(db: Session, user: User, group: Group) -> bool:
+    if user.role == "admin":
+        return True
+    if user.role == "dean":
+        return user.faculty_id is None or group.faculty_id == user.faculty_id
+    if user.role == "teacher":
+        return bool(user.employee_id) and group.id in teacher_group_ids(db, user.employee_id)
+    return False
+
+
+def find_employee(db: Session, *, login: str = "", employee_id_number: str = "", name: str = "",
+                  hemis_id: int | None = None) -> Employee | None:
+    if employee_id_number:
+        e = db.scalar(select(Employee).where(Employee.employee_id_number == employee_id_number))
+        if e:
+            return e
+    if login:
+        e = db.scalar(select(Employee).where(Employee.employee_id_number == login))
+        if e:
+            return e
+    if name:
+        e = db.scalar(select(Employee).where(func.lower(Employee.full_name) == name.lower()))
+        if e:
+            return e
+    if hemis_id:
+        return db.get(Employee, hemis_id)
+    return None
+
+

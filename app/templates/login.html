@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Kirish · {{ settings.app_name }}{% endblock %}
+{% block content %}
+<div class="login">
+  <h1>Kirish</h1>
+  <p class="sub">HEMIS akkauntingiz bilan kiring. Alohida parol kerak emas.</p>
+  {% if error %}<div class="alert err">{{ error }}</div>{% endif %}
+  <div class="card">
+    {% if settings.oauth_enabled %}
+      <a class="btn" style="width:100%;text-align:center" href="/auth/hemis/employee/start">HEMIS orqali kirish (xodim, dekanat)</a>
+      <p></p>
+      <a class="btn ghost" style="width:100%;text-align:center" href="/auth/hemis/student/start">HEMIS orqali kirish (talaba)</a>
+      <p class="muted" style="font-size:13px">HEMIS sahifasida OneID orqali ham kirish mumkin.</p>
+    {% endif %}
+    {% if settings.allow_student_password_login %}
+      {% if settings.oauth_enabled %}<div class="or">yoki talaba login/paroli bilan</div>{% endif %}
+      <form method="post" action="/login/student">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Talaba ID (HEMIS login)<input name="login" required autocomplete="username" style="width:100%"></label>
+        <label>Parol<input name="password" type="password" required autocomplete="current-password" style="width:100%"></label>
+        <button class="btn">Talaba sifatida kirish</button>
+      </form>
+    {% endif %}
+  </div>
+  {% if settings.hemis_mode == 'mock' %}
+  <div class="card">
+    <h2>Demo kirish</h2>
+    <p class="muted">HEMIS kaliti ulanmaguncha rollarni sinab ko'rish uchun:</p>
+    <div class="row">
+      <a class="btn ghost sm" href="/login/demo/student">Talaba</a>
+      <a class="btn ghost sm" href="/login/demo/teacher">O'qituvchi</a>
+      <a class="btn ghost sm" href="/login/demo/dean">Dekanat</a>
+    </div>
+  </div>
+  {% endif %}
+  {% if settings.admin_password %}
+  <details class="card"><summary class="muted">Administrator</summary>
+    <form method="post" action="/login/admin" style="display:grid;gap:10px;margin-top:10px">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input name="login" placeholder="Login" required><input name="password" type="password" placeholder="Parol" required>
+      <button class="btn ghost">Kirish</button>
+    </form>
+  </details>
+  {% endif %}
+</div>
+{% endblock %}

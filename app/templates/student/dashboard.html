@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+{% set h = hours.counted %}
+<h1>{{ student.full_name }}</h1>
+<p class="sub">{{ student.group.name if student.group else '' }} · {{ student.faculty.name if student.faculty else '' }} · {{ student.level }} · ID {{ student.student_id_number }}</p>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between">
+    <h2 style="margin:0">Qoldirilgan darslar</h2>
+    <span class="badge {{ lvl(h) }}">{% if h >= crit %}Chegaradan oshgan{% elif lvl(h) == 'ok' %}Yaxshi{% else %}Ogohlantirish{% endif %}</span>
+  </div>
+  <p style="font-size:34px;font-weight:700;margin:8px 0">{{ h|h }} <span class="muted" style="font-size:16px;font-weight:400">/ {{ crit }} soat</span></p>
+  <div class="bar"><span class="{{ lvl(h) }}" style="width:{{ [h / crit * 100, 100]|min }}%"></span></div>
+  <div class="ticks"><span>0</span>{% for t in thresholds %}<span>{{ t }}</span>{% endfor %}</div>
+  <p class="muted" style="margin-bottom:0">Sababsiz: <b>{{ hours.unexcused|h }}</b> soat · Sababli: <b>{{ hours.excused|h }}</b> soat
+  {% if h < crit %} · Chegaragacha <b>{{ (crit - h)|h }}</b> soat qoldi{% endif %}</p>
+  {% if own and telegram_on %}
+    <form method="post" action="/me/telegram" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ csrf }}">
+      {% if user.telegram_chat_id %}<span class="badge ok">Telegram ulangan</span> <button class="btn ghost sm">Qayta ulash</button>
+      {% else %}<button class="btn sm">Telegramni ulash</button> <span class="muted">{{ thresholds|join(', ') }} soatda ogohlantirish oling</span>{% endif %}
+    </form>
+  {% endif %}
+</div>
+
+<div class="two">
+  <div class="card">
+    <h2>Fanlar bo'yicha</h2>
+    {% if by_subject %}
+    <table><tr><th>Fan</th><th class="num">Sababsiz</th><th class="num">Sababli</th></tr>
+    {% for name, off, on in by_subject %}<tr><td>{{ name or '-' }}</td><td class="num">{{ off|h }}</td><td class="num">{{ on|h }}</td></tr>{% endfor %}
+    </table>
+    {% else %}<p class="muted">Qoldirilgan dars yo'q.</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Qarzdorliklar</h2>
+    {% if debts %}
+    <table><tr><th>Fan</th><th>Nazorat</th><th class="num">Ball</th></tr>
+    {% for g in debts %}<tr><td>{{ g.subject.name if g.subject else '' }}</td><td>{{ g.exam_type }}</td><td class="num"><span class="badge danger">{{ g.grade|h }} / {{ g.max_grade|h }}</span></td></tr>{% endfor %}
+    </table>
+    {% else %}<p class="muted">Qarzdorlik yo'q.</p>{% endif %}
+  </div>
+</div>
+
+<div class="card">{% include "_week.html" %}</div>
+
+<div class="card">
+  <h2>Baholar</h2>
+  {% if grades %}
+  <table><tr><th>Fan</th><th>Nazoratlar</th></tr>
+  {% for subj, items in grades.items() %}
+    <tr><td>{{ subj }}</td><td>{% for g in items %}<span class="muted">{{ g.exam_type }}:</span> <b>{{ g.grade|h }}</b>/{{ g.max_grade|h }}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>
+  {% endfor %}
+  </table>
+  {% else %}<p class="muted">Baholar hali yo'q.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Qoldirilgan darslar ro'yxati</h2>
+  {% if absences %}
+  <table><tr><th>Sana</th><th>Para</th><th>Fan</th><th class="hide-sm">Turi</th><th class="num">Soat</th><th></th></tr>
+  {% for a in absences %}
+    <tr><td>{{ a.lesson_date|d }}</td><td>{{ a.lesson_pair }}</td><td>{{ a.subject.name if a.subject else '' }}</td><td class="hide-sm">{{ a.training_type }}</td>
+    <td class="num">{{ (a.absent_off + a.absent_on)|h }}</td>
+    <td>{% if a.absent_on %}<span class="badge ok">sababli</span>{% else %}<span class="badge danger">sababsiz</span>{% endif %}</td></tr>
+  {% endfor %}
+  </table>
+  {% else %}<p class="muted">Yo'q.</p>{% endif %}
+</div>
+{% endblock %}
